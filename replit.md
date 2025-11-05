@@ -8,6 +8,14 @@ The application serves multiple user roles including clients, administrators, an
 
 ## Recent Changes
 
+**November 2025 - Crypto Funding Enhancement**
+- ✅ Fixed market data loading errors with proper error handling and fallback to mock data
+- ✅ Added top 100 most popular cryptocurrencies in Germany, Switzerland, and EU
+- ✅ Implemented searchable crypto selection dropdown with market cap display and categorization
+- ✅ Updated backend API endpoint to return complete crypto fund data
+- ✅ Added support for 4 funding types: Investment, Staking, Liquidity Pools, and Yield Farming
+- ✅ Changed currency display to EUR (€) for European market focus
+
 **November 2025 - Comprehensive UI/UX Improvements**
 - ✅ Created 8 reusable utility components (Toast, LoadingSkeleton, ConfirmDialog, EmptyState, ViewDetailsModal, ExportButton, Pagination)
 - ✅ Created 4 utility function modules (dataExport, pagination, debounce, filters)
