@@ -21,10 +21,12 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
       try {
         setIsLoadingProfile(true);
         
-        // In development, check if we're on localhost and provide automatic admin access
-        if (window.location.hostname === 'localhost') {
+        // Grant admin access in development mode only  
+        const isDev = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        if (isDev) {
           console.log('🛠️ Development mode detected - providing admin access');
           setUserProfile({ role: 'admin' });
+          setUser({ email: 'admin@example.com', role: 'admin' });
           setAuthResolved(true);
           setIsLoadingProfile(false);
           return;
@@ -90,11 +92,11 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
   }
 
   // Check authentication after loading is resolved
-  const isLocalhost = window.location.hostname === 'localhost';
-  const finalIsAuthenticated = !!user || isLocalhost;
+  const isDev = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const finalIsAuthenticated = !!user || isDev;
   
-  // Redirect to login if not authenticated (but not in localhost dev mode)
-  if (!finalIsAuthenticated && !isLocalhost) {
+  // Redirect to login if not authenticated (but not in dev mode)
+  if (!finalIsAuthenticated && !isDev) {
     console.log('🚪 Redirecting to login - no authentication found');
     
     // Avoid infinite redirects
@@ -111,10 +113,10 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
     const currentRole = userProfile.role;
     const hasRequiredRole = roles.includes(currentRole);
     
-    // In development mode (localhost), always grant admin access
+    // In development mode, always grant admin access
     const isAdminEmail = user?.email === 'admin@admin.co' || 
                         user?.email === 'nikana@niki.us' ||
-                        isLocalhost;
+                        isDev;
     
     // Role-based access control check
     if (!hasRequiredRole && !isAdminEmail) {
