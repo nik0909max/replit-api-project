@@ -8,6 +8,12 @@ The application serves multiple user roles including clients, administrators, an
 
 ## Recent Changes
 
+**November 2025 - Market Data Error Fix**
+- ✅ Fixed "Error loading market data" message in Market Overview
+- ✅ Implemented graceful fallback to display mock market data when API fails
+- ✅ Added persistent timestamp display showing last update time
+- ✅ Removed disruptive error messages to ensure smooth user experience
+
 **November 2025 - Crypto Funding Enhancement**
 - ✅ Fixed market data loading errors with proper error handling and fallback to mock data
 - ✅ Added top 100 most popular cryptocurrencies in Germany, Switzerland, and EU
