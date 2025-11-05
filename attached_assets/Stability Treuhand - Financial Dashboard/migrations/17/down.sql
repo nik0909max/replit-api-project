@@ -1,2 +1,0 @@
-
-ALTER TABLE user_profiles DROP COLUMN email;
