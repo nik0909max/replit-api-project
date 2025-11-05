@@ -245,14 +245,14 @@ export default function EnhancedAdminDashboard() {
       if (Array.isArray(results)) {
         const [usersData, cryptoData, pricingData, investorsData, investmentsData, transactionsData, campaignsData, kycData] = results;
         
-        setUsers(usersData.status === 'fulfilled' ? usersData.value : []);
-        setCryptoFunding(cryptoData.status === 'fulfilled' ? cryptoData.value : []);
-        setPricingPlans(pricingData.status === 'fulfilled' ? pricingData.value : []);
-        setInvestors(investorsData.status === 'fulfilled' ? investorsData.value : []);
-        setInvestments(investmentsData.status === 'fulfilled' ? investmentsData.value : []);
-        setTransactions(transactionsData.status === 'fulfilled' ? transactionsData.value : []);
-        setFundraisingCampaigns(campaignsData.status === 'fulfilled' ? campaignsData.value : []);
-        setKycReviews(kycData.status === 'fulfilled' ? kycData.value : []);
+        setUsers(usersData.status === 'fulfilled' ? (usersData.value as User[]) : []);
+        setCryptoFunding(cryptoData.status === 'fulfilled' ? (cryptoData.value as CryptoFunding[]) : []);
+        setPricingPlans(pricingData.status === 'fulfilled' ? (pricingData.value as PricingPlan[]) : []);
+        setInvestors(investorsData.status === 'fulfilled' ? (investorsData.value as Investor[]) : []);
+        setInvestments(investmentsData.status === 'fulfilled' ? (investmentsData.value as Investment[]) : []);
+        setTransactions(transactionsData.status === 'fulfilled' ? (transactionsData.value as Transaction[]) : []);
+        setFundraisingCampaigns(campaignsData.status === 'fulfilled' ? (campaignsData.value as FundraisingCampaign[]) : []);
+        setKycReviews(kycData.status === 'fulfilled' ? (kycData.value as KYCReview[]) : []);
       }
       
       console.log('Admin data fetch completed');
