@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '@getmocha/users-service/react';
+import { useAuth } from '../hooks/useMochaAuth';
 import { CheckCircle, AlertCircle, Loader } from 'lucide-react';
 
 export default function AuthCallback() {

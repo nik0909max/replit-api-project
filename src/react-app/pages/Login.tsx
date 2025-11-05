@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '@getmocha/users-service/react';
+import { useAuth } from '../hooks/useMochaAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { AlertCircle, Loader } from 'lucide-react';
 import LanguageSelector from '../components/LanguageSelector';

@@ -6,7 +6,7 @@ import AssetCreationModal from '../components/AssetCreationModal';
 import InvestorOnboarding from '../components/InvestorOnboarding';
 import { useDigitalAssets } from '../hooks/useDigitalAssets';
 import { useInvestor } from '../hooks/useInvestor';
-import { useAuth } from '@getmocha/users-service/react';
+import { useAuth } from '../hooks/useMochaAuth';
 
 export default function DigitalAssets() {
   const { user } = useAuth();
