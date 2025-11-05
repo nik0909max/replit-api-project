@@ -387,6 +387,15 @@ app.get('/api/auth/logout', async (c) => {
   }
 });
 
+// Root health check endpoint for deployment
+app.get('/', (c) => {
+  return c.json({ 
+    status: 'healthy',
+    service: 'Stability Power Banking API',
+    timestamp: new Date().toISOString()
+  }, 200);
+});
+
 // Mount API routes
 app.route('/api/commodities', commoditiesRoutes);
 app.route('/api/deposits', depositsRoutes);
@@ -403,7 +412,7 @@ app.route('/api/email-notifications', emailNotificationsRoutes);
 app.route('/api/market', marketRoutes);
 app.route('/api/crypto', cryptoAssetsRoutes);
 app.route('/api/cryptapi', cryptapiRoutes);
-app.route('/', createClientRoutes);
+app.route('/client', createClientRoutes);
 
 // Leads management endpoints with proper error handling
 app.get('/api/leads', async (c, next) => {
