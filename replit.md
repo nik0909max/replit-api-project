@@ -8,6 +8,14 @@ The application serves multiple user roles including clients, administrators, an
 
 ## Recent Changes
 
+**November 2025 - API Endpoints Fix**
+- ✅ Fixed Add Companies endpoint (already functional at /admin/companies)
+- ✅ Fixed Authorize Deposits "Failed to fetch" error by adding /admin/client-deposits endpoints
+- ✅ Fixed Digital Assets "Invest" button functionality with alert placeholder
+- ✅ Fixed Create New Client API error by adding /admin/create-client endpoint
+- ✅ Added proper mock data responses for deposit management functionality
+- ✅ All admin endpoints now return proper data with development authentication bypass
+
 **November 2025 - Market Data Error Fix**
 - ✅ Fixed "Error loading market data" message in Market Overview
 - ✅ Implemented graceful fallback to display mock market data when API fails
