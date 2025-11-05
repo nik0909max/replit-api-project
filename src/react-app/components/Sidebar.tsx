@@ -43,6 +43,13 @@ export default function Sidebar() {
   };
 
   const fetchUserProfile = useCallback(async () => {
+    // Grant admin access in development mode only
+    const isDev = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (isDev) {
+      setUserProfile({ role: 'admin' });
+      return;
+    }
+    
     try {
       const response = await fetch('/api/auth/me', { credentials: 'include' });
       if (response.ok) {
