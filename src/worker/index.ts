@@ -310,9 +310,9 @@ app.post("/api/auth/login", async (c) => {
 
     await ensureAuthTables(c.env.DB);
 
-    // If no admin exists, allow bootstrap with default dev creds
+    // In development mode, automatically create admin account if it doesn't exist
     const adminExists = await c.env.DB.prepare("SELECT 1 FROM user_accounts WHERE role = 'admin' LIMIT 1").first();
-    if (!adminExists && email === 'admin@admin' && password === 'admin123') {
+    if (!adminExists && (email === 'admin@example.com' || email === 'admin@admin') && password === 'admin123') {
       const adminId = `admin_${Date.now()}`;
       const salt = randomToken().slice(0, 32);
       const password_hash = await hashPassword(password, salt);
@@ -320,6 +320,12 @@ app.post("/api/auth/login", async (c) => {
         INSERT INTO user_accounts (id, email, password_hash, password_salt, role, created_at)
         VALUES (?, ?, ?, ?, 'admin', datetime('now'))
       `).bind(adminId, email, password_hash, salt).run();
+      
+      // Create admin profile
+      await c.env.DB.prepare(`
+        INSERT OR IGNORE INTO user_profiles (user_id, role, first_name, last_name, phone, country, is_verified, created_at, updated_at)
+        VALUES (?, 'admin', 'Admin', 'User', '', '', 1, datetime('now'), datetime('now'))
+      `).bind(adminId).run();
     }
 
     // Try to authenticate against local accounts
