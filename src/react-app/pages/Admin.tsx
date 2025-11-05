@@ -27,6 +27,7 @@ import IPOManagement from '../components/IPOManagement';
 import CommoditiesManagement from '../components/CommoditiesManagement';
 import DepositManagement from '../components/DepositManagement';
 import ClientAssetManagement from '../components/ClientAssetManagement';
+import AssetMarketplace from '../components/admin/AssetMarketplace';
 
 interface AdminUser {
   id: number;
@@ -202,7 +203,7 @@ export default function Admin() {
     { id: 'users', label: 'Users', icon: Users, color: 'blue' },
     { id: 'clients', label: 'Clients', icon: UserCheck, color: 'cyan' },
     { id: 'assign-assets', label: 'Assign Assets', icon: Icons.Gift, color: 'indigo' },
-    { id: 'marketplace', label: 'Marketplace', icon: Coins, color: 'blue' },
+    { id: 'marketplace', label: 'Asset Marketplace', icon: Coins, color: 'blue' },
     { id: 'companies', label: 'Add Companies', icon: Building2, color: 'indigo' },
     { id: 'stocks', label: 'Add Stocks', icon: BarChart3, color: 'green' },
     { id: 'forex', label: 'Add Forex', icon: Icons.DollarSign, color: 'blue' },
@@ -594,158 +595,7 @@ export default function Admin() {
         )}
 
         {/* Marketplace Tab */}
-        {activeTab === 'marketplace' && (
-          <div className="space-y-6">
-            <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
-              <div className="flex items-center gap-3 mb-6">
-                <Coins className="w-6 h-6 text-blue-400" />
-                <h2 className="text-xl font-bold text-white">Admin Marketplace</h2>
-              </div>
-              
-              <p className="text-slate-300 mb-8">
-                Manage market instruments and investment products. Add new stocks, IPOs, and other financial assets to the platform.
-              </p>
-
-              {/* Quick Actions */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <button 
-                  onClick={() => setActiveTab('stocks')}
-                  className="group p-6 bg-gradient-to-br from-green-600/20 to-emerald-600/20 hover:from-green-600/30 hover:to-emerald-600/30 border border-green-500/30 hover:border-green-400/50 rounded-2xl transition-all duration-300"
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <BarChart3 className="w-8 h-8 text-green-400 group-hover:text-green-300 transition-colors" />
-                    <div className="text-left">
-                      <h3 className="text-lg font-bold text-white group-hover:text-green-100 transition-colors">Add Stock</h3>
-                      <p className="text-sm text-slate-400 group-hover:text-slate-300 transition-colors">Add new stocks</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-slate-300 group-hover:text-slate-200 transition-colors">
-                    Add publicly traded companies and their stock information to the marketplace.
-                  </p>
-                </button>
-
-                <button 
-                  onClick={() => setActiveTab('ipo')}
-                  className="group p-6 bg-gradient-to-br from-purple-600/20 to-pink-600/20 hover:from-purple-600/30 hover:to-pink-600/30 border border-purple-500/30 hover:border-purple-400/50 rounded-2xl transition-all duration-300"
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <Icons.TrendingUp className="w-8 h-8 text-purple-400 group-hover:text-purple-300 transition-colors" />
-                    <div className="text-left">
-                      <h3 className="text-lg font-bold text-white group-hover:text-purple-100 transition-colors">Add IPO</h3>
-                      <p className="text-sm text-slate-400 group-hover:text-slate-300 transition-colors">Add new IPOs</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-slate-300 group-hover:text-slate-200 transition-colors">
-                    Add upcoming and active Initial Public Offerings for client investment.
-                  </p>
-                </button>
-
-                <button 
-                  onClick={() => setActiveTab('forex')}
-                  className="group p-6 bg-gradient-to-br from-blue-600/20 to-cyan-600/20 hover:from-blue-600/30 hover:to-cyan-600/30 border border-blue-500/30 hover:border-blue-400/50 rounded-2xl transition-all duration-300"
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <Icons.DollarSign className="w-8 h-8 text-blue-400 group-hover:text-blue-300 transition-colors" />
-                    <div className="text-left">
-                      <h3 className="text-lg font-bold text-white group-hover:text-blue-100 transition-colors">Add Forex</h3>
-                      <p className="text-sm text-slate-400 group-hover:text-slate-300 transition-colors">Add currency pairs</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-slate-300 group-hover:text-slate-200 transition-colors">
-                    Add foreign exchange currency pairs for forex trading.
-                  </p>
-                </button>
-
-                <button 
-                  onClick={() => setActiveTab('commodities')}
-                  className="group p-6 bg-gradient-to-br from-amber-600/20 to-yellow-600/20 hover:from-amber-600/30 hover:to-yellow-600/30 border border-amber-500/30 hover:border-amber-400/50 rounded-2xl transition-all duration-300"
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <Icons.Package className="w-8 h-8 text-amber-400 group-hover:text-amber-300 transition-colors" />
-                    <div className="text-left">
-                      <h3 className="text-lg font-bold text-white group-hover:text-amber-100 transition-colors">Add Commodities</h3>
-                      <p className="text-sm text-slate-400 group-hover:text-slate-300 transition-colors">Add raw materials</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-slate-300 group-hover:text-slate-200 transition-colors">
-                    Add precious metals, energy, and agricultural commodities.
-                  </p>
-                </button>
-              </div>
-
-              {/* Market Statistics */}
-              <div className="mt-8 grid grid-cols-1 md:grid-cols-4 gap-6">
-                <div className="bg-black/25 rounded-xl p-4 border border-white/10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <BarChart3 className="w-4 h-4 text-green-400" />
-                    <span className="text-sm text-slate-400">Total Stocks</span>
-                  </div>
-                  <div className="text-xl font-bold text-white">{systemStats?.totalStocks || 0}</div>
-                </div>
-
-                <div className="bg-black/25 rounded-xl p-4 border border-white/10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icons.TrendingUp className="w-4 h-4 text-purple-400" />
-                    <span className="text-sm text-slate-400">Active IPOs</span>
-                  </div>
-                  <div className="text-xl font-bold text-white">5</div>
-                </div>
-
-                <div className="bg-black/25 rounded-xl p-4 border border-white/10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icons.DollarSign className="w-4 h-4 text-blue-400" />
-                    <span className="text-sm text-slate-400">Forex Pairs</span>
-                  </div>
-                  <div className="text-xl font-bold text-white">12</div>
-                </div>
-
-                <div className="bg-black/25 rounded-xl p-4 border border-white/10">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icons.Package className="w-4 h-4 text-amber-400" />
-                    <span className="text-sm text-slate-400">Commodities</span>
-                  </div>
-                  <div className="text-xl font-bold text-white">8</div>
-                </div>
-              </div>
-
-              {/* Recent Activity */}
-              <div className="mt-8 bg-black/25 rounded-xl p-6 border border-white/10">
-                <h3 className="text-lg font-bold text-white mb-4">Recent Marketplace Activity</h3>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
-                    <div className="w-8 h-8 bg-green-600/30 rounded-lg flex items-center justify-center">
-                      <BarChart3 className="w-4 h-4 text-green-400" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="font-medium text-white">Apple Inc. (AAPL) added</div>
-                      <div className="text-sm text-slate-400">2 hours ago</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
-                    <div className="w-8 h-8 bg-purple-600/30 rounded-lg flex items-center justify-center">
-                      <Icons.TrendingUp className="w-4 h-4 text-purple-400" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="font-medium text-white">TechCorp IPO listed</div>
-                      <div className="text-sm text-slate-400">5 hours ago</div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
-                    <div className="w-8 h-8 bg-blue-600/30 rounded-lg flex items-center justify-center">
-                      <Icons.DollarSign className="w-4 h-4 text-blue-400" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="font-medium text-white">EUR/USD pair updated</div>
-                      <div className="text-sm text-slate-400">1 day ago</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {activeTab === 'marketplace' && <AssetMarketplace />}
 
         {/* All other tab contents */}
         {activeTab === 'companies' && <CompanyManagement />}
