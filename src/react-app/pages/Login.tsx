@@ -2,7 +2,7 @@ import React from 'react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useMochaAuth';
 import { useLanguage } from '../hooks/useLanguage';
-import { AlertCircle, Loader } from 'lucide-react';
+import { AlertCircle, Loader, Eye, EyeOff, CheckCircle, Shield } from 'lucide-react';
 import LanguageSelector from '../components/LanguageSelector';
 
 export default function Login() {
@@ -13,25 +13,92 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [touched, setTouched] = useState({ email: false, password: false });
 
   useEffect(() => {
-    // Redirect if already logged in
     if (user) {
       window.location.href = '/';
     }
 
-    // Check for registration success message
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('registered') === 'true') {
       setSuccessMessage('Account created successfully! Please sign in with your credentials.');
     }
+
+    const rememberedEmail = localStorage.getItem('rememberedEmail');
+    if (rememberedEmail) {
+      setEmail(rememberedEmail);
+      setRememberMe(true);
+    }
   }, [user]);
+
+  const validateEmail = (value: string): boolean => {
+    if (!value) {
+      setEmailError('Email is required');
+      return false;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(value)) {
+      setEmailError('Please enter a valid email address');
+      return false;
+    }
+    setEmailError('');
+    return true;
+  };
+
+  const validatePassword = (value: string): boolean => {
+    if (!value) {
+      setPasswordError('Password is required');
+      return false;
+    }
+    if (value.length < 6) {
+      setPasswordError('Password must be at least 6 characters');
+      return false;
+    }
+    setPasswordError('');
+    return true;
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setEmail(value);
+    if (touched.email) {
+      validateEmail(value);
+    }
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPassword(value);
+    if (touched.password) {
+      validatePassword(value);
+    }
+  };
+
+  const handleEmailBlur = () => {
+    setTouched({ ...touched, email: true });
+    validateEmail(email);
+  };
+
+  const handlePasswordBlur = () => {
+    setTouched({ ...touched, password: true });
+    validatePassword(password);
+  };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!email || !password) {
-      setError('Please enter both email and password');
+    setTouched({ email: true, password: true });
+    
+    const isEmailValid = validateEmail(email);
+    const isPasswordValid = validatePassword(password);
+
+    if (!isEmailValid || !isPasswordValid) {
+      setError('Please fix the errors above');
       return;
     }
 
@@ -42,28 +109,32 @@ export default function Login() {
       const success = await login(email, password);
       
       if (success) {
-        // Redirect to dashboard or home
+        if (rememberMe) {
+          localStorage.setItem('rememberedEmail', email);
+        } else {
+          localStorage.removeItem('rememberedEmail');
+        }
         window.location.href = '/';
       } else {
-        setError('Invalid email or password. Please try again.');
+        setError('Invalid email or password. Please check your credentials and try again.');
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Login error:', error);
-      setError('Login failed. Please check your credentials and try again.');
+      if (error instanceof Error) {
+        if (error.message.includes('network')) {
+          setError('Network error. Please check your internet connection and try again.');
+        } else if (error.message.includes('timeout')) {
+          setError('Request timeout. Please try again.');
+        } else {
+          setError('Login failed. Please check your credentials and try again.');
+        }
+      } else {
+        setError('An unexpected error occurred. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
   };
-
-  // Temporarily disable loading check to show login form immediately
-  // if (isPending) {
-  //   return (
-  //     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
-  //       <div className="animate-spin w-8 h-8 border-2 border-yellow-400 border-t-transparent rounded-full mx-auto mb-4" />
-  //       <div className="text-white text-xl font-light">Loading...</div>
-  //     </div>
-  //   );
-  // }
 
   return (
     <div className="min-h-screen font-['Plus_Jakarta_Sans',Helvetica,Arial,sans-serif] text-white" style={{
@@ -72,7 +143,6 @@ export default function Login() {
     }}>
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="w-full max-w-lg">
-          {/* Sign In Card */}
           <div className="relative overflow-hidden rounded-3xl shadow-2xl" style={{
             background: 'linear-gradient(127.09deg, rgba(6, 11, 40, 0.94) 19.41%, rgba(10, 14, 35, 0.49) 76.65%)',
             border: '1px solid rgba(255, 215, 83, 0.4)',
@@ -81,7 +151,6 @@ export default function Login() {
             <div className="absolute inset-0 bg-gradient-to-br from-yellow-400/5 to-transparent pointer-events-none" />
             
             <div className="relative p-10">
-              {/* Header */}
               <div className="flex items-center justify-between mb-8">
                 <div>
                   <h1 className="text-3xl font-bold text-white mb-2">Sign In</h1>
@@ -90,16 +159,13 @@ export default function Login() {
                 <LanguageSelector />
               </div>
 
-          {/* Success Message */}
               {successMessage && (
-                <div className="mb-8 p-4 rounded-2xl" style={{
+                <div className="mb-8 p-4 rounded-2xl animate-fadeIn" style={{
                   background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%)',
                   border: '1px solid rgba(34, 197, 94, 0.2)'
                 }}>
                   <div className="flex items-start gap-3">
-                    <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center mt-0.5">
-                      <div className="w-3 h-3 bg-white rounded-full"></div>
-                    </div>
+                    <CheckCircle className="w-6 h-6 text-green-400 mt-0.5" />
                     <div>
                       <p className="text-green-400 font-medium">Account created successfully!</p>
                       <p className="text-green-300/80 text-sm mt-1">Please sign in with your credentials.</p>
@@ -108,12 +174,11 @@ export default function Login() {
                 </div>
               )}
 
-              {/* Error Message */}
               {error && (
-                <div className="mb-8 p-4 rounded-2xl" style={{
+                <div className="mb-8 p-4 rounded-2xl animate-fadeIn" style={{
                   background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%)',
                   border: '1px solid rgba(239, 68, 68, 0.2)'
-                }}>
+                }} role="alert" aria-live="polite">
                   <div className="flex items-start gap-3">
                     <AlertCircle className="w-6 h-6 text-red-400 mt-0.5" />
                     <div>
@@ -123,9 +188,7 @@ export default function Login() {
                 </div>
               )}
 
-              {/* Login Form */}
               <form onSubmit={handleEmailLogin} className="space-y-6">
-                {/* Email Input */}
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-2">
                     Email Address
@@ -134,36 +197,99 @@ export default function Login() {
                     type="email"
                     id="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={handleEmailChange}
+                    onBlur={handleEmailBlur}
                     disabled={isLoading}
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400/50 focus:border-transparent transition-all disabled:opacity-50"
+                    className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
+                      emailError && touched.email 
+                        ? 'border-red-400 focus:ring-red-400/50' 
+                        : 'border-white/10 focus:ring-yellow-400/50'
+                    } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50`}
                     placeholder="your.email@example.com"
-                    required
+                    aria-required="true"
+                    aria-invalid={!!emailError && touched.email}
+                    aria-describedby={emailError && touched.email ? "email-error" : undefined}
+                    autoComplete="email"
                   />
+                  {emailError && touched.email && (
+                    <p id="email-error" className="mt-2 text-sm text-red-400 flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      {emailError}
+                    </p>
+                  )}
                 </div>
 
-                {/* Password Input */}
                 <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-2">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isLoading}
-                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400/50 focus:border-transparent transition-all disabled:opacity-50"
-                    placeholder="Enter your password"
-                    required
-                  />
+                  <div className="flex items-center justify-between mb-2">
+                    <label htmlFor="password" className="block text-sm font-medium text-slate-300">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      className="text-xs text-yellow-400 hover:text-yellow-300 transition-colors"
+                      onClick={() => window.location.href = '/forgot-password'}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      id="password"
+                      value={password}
+                      onChange={handlePasswordChange}
+                      onBlur={handlePasswordBlur}
+                      disabled={isLoading}
+                      className={`w-full px-4 py-3 pr-12 rounded-xl bg-white/5 border ${
+                        passwordError && touched.password 
+                          ? 'border-red-400 focus:ring-red-400/50' 
+                          : 'border-white/10 focus:ring-yellow-400/50'
+                      } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50`}
+                      placeholder="Enter your password"
+                      aria-required="true"
+                      aria-invalid={!!passwordError && touched.password}
+                      aria-describedby={passwordError && touched.password ? "password-error" : undefined}
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      tabIndex={-1}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-5 h-5" />
+                      ) : (
+                        <Eye className="w-5 h-5" />
+                      )}
+                    </button>
+                  </div>
+                  {passwordError && touched.password && (
+                    <p id="password-error" className="mt-2 text-sm text-red-400 flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      {passwordError}
+                    </p>
+                  )}
                 </div>
 
-                {/* Sign In Button */}
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-4 h-4 rounded border-white/20 bg-white/5 text-yellow-400 focus:ring-yellow-400/50 focus:ring-2"
+                      aria-label="Remember me"
+                    />
+                    <span className="text-sm text-slate-300">Remember me</span>
+                  </label>
+                </div>
+
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-4 px-6 rounded-xl font-semibold transition-all transform hover:scale-[1.02] disabled:transform-none flex items-center justify-center gap-3 text-white"
+                  className="w-full py-4 px-6 rounded-xl font-semibold transition-all transform hover:scale-[1.02] disabled:transform-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 text-white focus:outline-none focus:ring-2 focus:ring-yellow-400/50 focus:ring-offset-2 focus:ring-offset-slate-900"
                   style={{
                     background: isLoading 
                       ? 'rgba(255, 215, 83, 0.3)' 
@@ -172,6 +298,7 @@ export default function Login() {
                       ? 'none' 
                       : '0 8px 32px rgba(255, 215, 83, 0.3)'
                   }}
+                  aria-busy={isLoading}
                 >
                   {isLoading ? (
                     <>
@@ -183,13 +310,13 @@ export default function Login() {
                   )}
                 </button>
 
-                {/* Security Notice */}
                 <div className="text-center p-4 rounded-xl" style={{
                   background: 'rgba(59, 130, 246, 0.1)',
                   border: '1px solid rgba(59, 130, 246, 0.2)'
                 }}>
-                  <p className="text-blue-300 text-sm">
-                    🔒 Secure authentication with encrypted password
+                  <p className="text-blue-300 text-sm flex items-center justify-center gap-2">
+                    <Shield className="w-4 h-4" />
+                    Secure authentication with encrypted password
                   </p>
                   <p className="text-blue-300/70 text-xs mt-1">
                     Your data is protected with industry-standard security
@@ -197,7 +324,6 @@ export default function Login() {
                 </div>
               </form>
 
-              {/* Divider */}
               <div className="relative my-8">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-white/10"></div>
@@ -209,10 +335,9 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Create Account Button */}
               <button
                 type="button"
-                className="w-full py-4 px-6 rounded-xl font-semibold transition-all transform hover:scale-[1.02] text-white"
+                className="w-full py-4 px-6 rounded-xl font-semibold transition-all transform hover:scale-[1.02] text-white focus:outline-none focus:ring-2 focus:ring-yellow-400/50 focus:ring-offset-2 focus:ring-offset-slate-900"
                 style={{
                   background: 'transparent',
                   border: '1px solid rgba(255, 215, 83, 0.3)',
@@ -223,11 +348,10 @@ export default function Login() {
                 NEW TO STABILITY POWER? CREATE ACCOUNT
               </button>
 
-              {/* Admin Portal Link */}
               <div className="border-t border-white/10 pt-6 mt-6">
                 <button
                   type="button"
-                  className="w-full py-3 px-6 bg-transparent hover:bg-red-900/20 text-slate-400 hover:text-red-400 font-medium rounded-xl border border-slate-600 hover:border-red-500/30 transition-all text-sm flex items-center justify-center gap-2"
+                  className="w-full py-3 px-6 bg-transparent hover:bg-red-900/20 text-slate-400 hover:text-red-400 font-medium rounded-xl border border-slate-600 hover:border-red-500/30 transition-all text-sm flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-red-400/50"
                   onClick={() => window.location.href = '/admin/login'}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +361,6 @@ export default function Login() {
                 </button>
               </div>
 
-              {/* Company Logo */}
               <div className="mt-10 text-center">
                 <div className="flex items-center justify-center mb-4">
                   <img 
@@ -252,7 +375,6 @@ export default function Login() {
             </div>
           </div>
 
-          {/* Additional Info */}
           <div className="mt-8 text-center">
             <p className="text-slate-500 text-xs font-light">
               Securities and investments are protected by industry-leading security measures.
