@@ -1,3 +1,4 @@
+import React from 'react';
 import { useState, useEffect } from 'react';
 import { Plus, Search, Filter, Coins, TrendingUp, Users, Shield } from 'lucide-react';
 import Layout from '../components/Layout';
