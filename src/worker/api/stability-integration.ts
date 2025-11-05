@@ -120,6 +120,22 @@ class StabilityTreuhandClient {
   }
 }
 
+// Helper function to check Stability credentials
+function checkStabilityCredentials(env: Bindings): { ok: true } | { ok: false; response: any } {
+  if (!env.STABILITY_TREUHAND_API_URL || !env.STABILITY_TREUHAND_API_KEY) {
+    return {
+      ok: false,
+      response: {
+        success: false,
+        error: 'Stability Treuhand credentials not configured',
+        message: 'Please configure STABILITY_TREUHAND_API_URL and STABILITY_TREUHAND_API_KEY environment variables',
+        timestamp: new Date().toISOString(),
+      }
+    };
+  }
+  return { ok: true };
+}
+
 // Helper function to get Stability client
 function getStabilityClient(env: Bindings): StabilityTreuhandClient {
   return new StabilityTreuhandClient(env.STABILITY_TREUHAND_API_URL, env.STABILITY_TREUHAND_API_KEY);
@@ -128,6 +144,15 @@ function getStabilityClient(env: Bindings): StabilityTreuhandClient {
 // Test connection to Stability Treuhand
 app.get('/test-connection', async (c) => {
   try {
+    if (!c.env.STABILITY_TREUHAND_API_URL || !c.env.STABILITY_TREUHAND_API_KEY) {
+      return c.json({
+        success: false,
+        error: 'Stability Treuhand credentials not configured',
+        message: 'Please configure STABILITY_TREUHAND_API_URL and STABILITY_TREUHAND_API_KEY environment variables',
+        timestamp: new Date().toISOString(),
+      }, 502);
+    }
+
     const stabilityClient = getStabilityClient(c.env);
     const result = await stabilityClient.testConnection();
     
@@ -142,14 +167,20 @@ app.get('/test-connection', async (c) => {
     return c.json({
       success: false,
       error: error instanceof Error ? error.message : 'Connection test failed',
+      message: 'Failed to connect to Stability Treuhand API. The service may be unavailable.',
       timestamp: new Date().toISOString(),
-    }, 500);
+    }, 502);
   }
 });
 
 // Sync user profile between platforms
 app.post('/sync-user', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const body = await c.req.json();
     const userData = SyncUserSchema.parse(body);
     
@@ -210,6 +241,11 @@ app.post('/sync-user', async (c) => {
 // Get portfolio data from Stability Treuhand
 app.get('/portfolio/:userId', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const userId = c.req.param('userId');
     const stabilityClient = getStabilityClient(c.env);
     
@@ -250,6 +286,11 @@ app.get('/portfolio/:userId', async (c) => {
 // Sync portfolio data to Stability Treuhand
 app.post('/sync-portfolio', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const body = await c.req.json();
     const portfolioData = PortfolioSyncSchema.parse(body);
     
@@ -273,6 +314,11 @@ app.post('/sync-portfolio', async (c) => {
 // Submit trade order to Stability Treuhand
 app.post('/submit-trade', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const body = await c.req.json();
     const orderData = TradeOrderSchema.parse(body);
     
@@ -317,6 +363,11 @@ app.post('/submit-trade', async (c) => {
 // Get market data from Stability Treuhand
 app.post('/market-data', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const body = await c.req.json();
     const { symbols } = body;
     
@@ -345,6 +396,11 @@ app.post('/market-data', async (c) => {
 // Get wealth management recommendations
 app.get('/recommendations/:userId', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const userId = c.req.param('userId');
     const stabilityClient = getStabilityClient(c.env);
     
@@ -467,6 +523,11 @@ app.post('/webhook/stability-events', async (c) => {
 // Get integration health and statistics
 app.get('/health', async (c) => {
   try {
+    const credCheck = checkStabilityCredentials(c.env);
+    if (!credCheck.ok) {
+      return c.json(credCheck.response, 502);
+    }
+
     const stabilityClient = getStabilityClient(c.env);
     
     // Test Stability connection
