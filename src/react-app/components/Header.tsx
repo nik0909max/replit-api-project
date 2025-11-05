@@ -3,7 +3,7 @@ import { useAuthToken } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { Bell, ChevronDown, LogOut, User, Shield } from 'lucide-react';
 import SearchInput from './SearchInput';
-import { notifications } from '../lib/data';
+import { notifications as initialNotifications } from '../lib/data';
 import LanguageSelector from './LanguageSelector';
 
 export default function Header() {
@@ -12,7 +12,12 @@ export default function Header() {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [notifications, setNotifications] = useState(initialNotifications);
   const unreadCount = notifications.filter(n => !n.isRead).length;
+  
+  const clearAllNotifications = () => {
+    setNotifications([]);
+  };
 
   const handleLogout = async () => {
     try {
@@ -113,25 +118,33 @@ src="https://dummyimage.com/80x80/0b1220/e5e7eb.png&text=ST"
               <div className="flex items-center justify-between p-4 border-b border-white/10">
                 <h3 className="font-semibold text-white">{t('common.notifications')}</h3>
                 <button 
-                  onClick={() => setIsNotificationOpen(false)}
+                  onClick={clearAllNotifications}
                   className="text-blue-400 text-sm hover:text-blue-300"
                 >
                   {t('common.clearAll')}
                 </button>
               </div>
               <div className="max-h-80 overflow-y-auto">
-                {notifications.map((notification) => (
-                  <div
-                    key={notification.id}
-                    className={`p-4 border-b border-white/5 ${
-                      !notification.isRead ? 'bg-blue-500/10' : ''
-                    }`}
-                  >
-                    <div className="text-white text-sm font-medium">{t(notification.title)}</div>
-                    <div className="text-slate-300 text-sm mt-1">{t(notification.message)}</div>
-                    <div className="text-slate-400 text-xs mt-2">{t(notification.time)}</div>
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Bell className="w-12 h-12 text-slate-600 mx-auto mb-3" />
+                    <p className="text-slate-400 text-sm">No notifications</p>
+                    <p className="text-slate-500 text-xs mt-1">You're all caught up!</p>
                   </div>
-                ))}
+                ) : (
+                  notifications.map((notification) => (
+                    <div
+                      key={notification.id}
+                      className={`p-4 border-b border-white/5 ${
+                        !notification.isRead ? 'bg-blue-500/10' : ''
+                      }`}
+                    >
+                      <div className="text-white text-sm font-medium">{t(notification.title)}</div>
+                      <div className="text-slate-300 text-sm mt-1">{t(notification.message)}</div>
+                      <div className="text-slate-400 text-xs mt-2">{t(notification.time)}</div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
