@@ -49,6 +49,7 @@
     "lint": "eslint .",
     "preview": "wrangler dev --port 5000",
     "deploy": "wrangler deploy",
-    "start": "wrangler dev --port 5000"
+    "start": "wrangler dev --port 5000 --local",
+    "start:prod": "wrangler dev --port 5000 --local --env production"
   }
 }
