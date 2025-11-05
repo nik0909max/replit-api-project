@@ -11,16 +11,16 @@ interface ProtectedAdminRouteProps {
 }
 
 export default function ProtectedAdminRoute({ children }: ProtectedAdminRouteProps) {
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const { isDevAdmin, isDevelopment } = useDevAdmin();
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
 
   useEffect(() => {
-    // Check if we're in development mode
+    // Check if we're in development mode (localhost)
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     
+    // In development mode, always grant admin access
     if (isDevAdmin || isDevelopment || isLocalhost) {
       console.log('🛠️ Development Admin Mode - granting full admin access');
       setUserProfile({ role: 'admin' });
@@ -29,36 +29,9 @@ export default function ProtectedAdminRoute({ children }: ProtectedAdminRoutePro
       return;
     }
     
-    // Try to fetch current user
+    // Production mode - check authentication
     fetchUserProfile();
-    if (!userEmail) {
-      // Check for admin session via cookies
-      const adminSession = document.cookie.includes('admin_session=') || document.cookie.includes('dev_admin_session_');
-      const userAuthenticated = document.cookie.includes('user_authenticated=true');
-      const userDataCookie = document.cookie.match(/user_data=([^;]+)/);
-      
-      if (adminSession || (userAuthenticated && userDataCookie)) {
-        try {
-          const userData = userDataCookie ? JSON.parse(decodeURIComponent(userDataCookie[1])) : null;
-          if (userData?.email === 'admin@admin' || adminSession) {
-            setUserProfile({ role: 'admin' });
-            setHasAccess(true);
-          } else {
-            setUserProfile({ role: 'client' });
-            setHasAccess(false);
-          }
-        } catch (error) {
-          console.error('Error parsing user data:', error);
-          setUserProfile({ role: 'client' });
-          setHasAccess(false);
-        }
-      } else {
-        setUserProfile({ role: 'client' });
-        setHasAccess(false);
-      }
-      setIsLoading(false);
-    }
-  }, [userEmail]);
+  }, [isDevAdmin, isDevelopment]);
 
   const fetchUserProfile = async () => {
     try {
@@ -72,7 +45,6 @@ export default function ProtectedAdminRoute({ children }: ProtectedAdminRoutePro
       const response = await fetch('/api/auth/me', { credentials: 'include' });
       if (response.ok) {
         const userData = await response.json();
-        setUserEmail(userData.email || null);
         const isAdmin = userData.role === 'admin';
         setUserProfile({ role: isAdmin ? 'admin' : 'client' });
         setHasAccess(isAdmin);
