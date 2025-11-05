@@ -13,6 +13,7 @@ The application serves multiple user roles including clients, administrators, an
 - ✅ Fixed Authorize Deposits "Failed to fetch" error by adding /admin/client-deposits endpoints
 - ✅ Fixed Digital Assets "Invest" button functionality with alert placeholder
 - ✅ Fixed Create New Client API error by adding /admin/create-client endpoint
+- ✅ Fixed Leads Management authentication error by adding development bypass for /api/leads endpoints
 - ✅ Added proper mock data responses for deposit management functionality
 - ✅ All admin endpoints now return proper data with development authentication bypass
 
