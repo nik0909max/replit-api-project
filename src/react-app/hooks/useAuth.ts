@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { clearCorruptedAuthData } from '../utils/authFix';
 
 export interface AuthToken {
   access_token: string;
@@ -39,8 +38,8 @@ export function useAuthToken() {
   useEffect(() => {
     const loadStoredAuth = async () => {
       try {
-        // Clean up any corrupted data first to prevent issues
-        clearCorruptedAuthData();
+        // Don't clear auth data - let valid sessions persist
+        // clearCorruptedAuthData(); // REMOVED - was clearing valid sessions
         
         // Attempt to load current session
         
