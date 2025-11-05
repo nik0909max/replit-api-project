@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useMochaAuth';
 import { CheckCircle, AlertCircle, Loader } from 'lucide-react';
@@ -52,7 +53,7 @@ export default function AuthCallback() {
             {user && (
               <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
                 <p className="text-green-400 font-medium">
-                  Welcome, {user.google_user_data.name || user.email}!
+                  Welcome, {user.google_user_data?.name || user.email}!
                 </p>
               </div>
             )}
