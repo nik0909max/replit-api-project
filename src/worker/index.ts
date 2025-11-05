@@ -273,6 +273,15 @@ app.post("/api/auth/register", async (c) => {
     const salt = randomToken().slice(0, 32);
     const password_hash = await hashPassword(password, salt);
 
+    // Check if email already exists
+    const existingUser = await c.env.DB.prepare(
+      "SELECT id FROM user_accounts WHERE email = ?"
+    ).bind(email).first();
+    
+    if (existingUser) {
+      return c.json({ error: 'This email is already registered. Please use a different email or sign in to your existing account.' }, 400);
+    }
+
     // Create local auth account
     await c.env.DB.prepare(`
       INSERT INTO user_accounts (id, email, password_hash, password_salt, role, created_at)
@@ -294,7 +303,13 @@ app.post("/api/auth/register", async (c) => {
     return c.json({ success: true, id: userId });
   } catch (error) {
     console.error('Registration error:', error);
-    return c.json({ error: 'Registration failed' }, 500);
+    // Check for specific database constraint errors
+    if (error instanceof Error) {
+      if (error.message.includes('UNIQUE constraint failed') && error.message.includes('email')) {
+        return c.json({ error: 'This email is already registered. Please use a different email or sign in to your existing account.' }, 400);
+      }
+    }
+    return c.json({ error: 'Registration failed. Please try again.' }, 500);
   }
 });
 
