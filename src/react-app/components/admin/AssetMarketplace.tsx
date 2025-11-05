@@ -412,7 +412,9 @@ export default function AssetMarketplace() {
                             >
                               <Star className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
                             </button>
-                            <button className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors">
+                            <button 
+                              onClick={() => alert(`Investment feature coming soon!\nAsset: ${asset.name}\nMinimum Investment: $${asset.min_investment}\nAPY: ${asset.apy}%`)}
+                              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors">
                               Invest
                             </button>
                           </div>
