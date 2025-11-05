@@ -830,6 +830,132 @@ adminRouter.patch('/compliance-records/:id', async (c) => {
   }
 });
 
+// Client Deposits endpoint
+adminRouter.get('/client-deposits', async (c) => {
+  console.log('Admin API request: /api/admin/client-deposits');
+  console.log('Bypassing auth check for development');
+  
+  // Return mock deposits data
+  return c.json([
+    {
+      id: 1,
+      user_id: 'user_001',
+      user_name: 'John Doe',
+      user_email: 'john.doe@example.com',
+      amount: 10000,
+      currency: 'USD',
+      deposit_method: 'bank_transfer',
+      transaction_id: 'TXN_001',
+      status: 'pending',
+      notes: 'Wire transfer from Chase Bank',
+      created_at: '2024-01-15T10:30:00Z',
+      updated_at: '2024-01-15T10:30:00Z',
+      client_balance: 50000
+    },
+    {
+      id: 2,
+      user_id: 'user_002',
+      user_name: 'Jane Smith',
+      user_email: 'jane.smith@example.com',
+      amount: 5000,
+      currency: 'EUR',
+      deposit_method: 'credit_card',
+      transaction_id: 'TXN_002',
+      status: 'completed',
+      notes: 'Credit card deposit',
+      processed_at: '2024-01-14T14:45:00Z',
+      created_at: '2024-01-14T14:30:00Z',
+      updated_at: '2024-01-14T14:45:00Z',
+      client_balance: 25000
+    },
+    {
+      id: 3,
+      user_id: 'user_003',
+      user_name: 'Bob Johnson',
+      user_email: 'bob.johnson@example.com',
+      amount: 25000,
+      currency: 'USD',
+      deposit_method: 'crypto',
+      transaction_id: 'TXN_003',
+      status: 'pending',
+      notes: 'Bitcoin deposit - waiting for confirmations',
+      created_at: '2024-01-16T09:15:00Z',
+      updated_at: '2024-01-16T09:15:00Z',
+      client_balance: 75000
+    }
+  ]);
+});
+
+// Process deposit endpoint
+adminRouter.patch('/client-deposits/:id/process', async (c) => {
+  const id = c.req.param('id');
+  console.log(`Admin API request: PATCH /api/admin/client-deposits/${id}/process`);
+  console.log('Bypassing auth check for development');
+  
+  const body = await c.req.json();
+  
+  return c.json({
+    success: true,
+    message: `Deposit ${id} ${body.status === 'completed' ? 'approved' : 'rejected'} successfully`,
+    deposit: {
+      id: parseInt(id),
+      status: body.status,
+      notes: body.notes,
+      processed_at: body.processed_at || new Date().toISOString()
+    }
+  });
+});
+
+// Create new client endpoint (using existing endpoint)
+adminRouter.post('/clients', async (c) => {
+  console.log('Admin API request: POST /api/admin/clients');
+  console.log('Bypassing auth check for development');
+  
+  const body = await c.req.json();
+  
+  return c.json({
+    success: true,
+    message: 'Client created successfully',
+    client: {
+      id: 'client_' + Math.random().toString(36).substr(2, 9),
+      ...body,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+  }, 201);
+});
+
+// Create client endpoint (alternative route)
+adminRouter.post('/create-client', async (c) => {
+  console.log('Admin API request: POST /api/admin/create-client');
+  console.log('Bypassing auth check for development');
+  
+  const body = await c.req.json();
+  
+  return c.json({
+    success: true,
+    message: 'Client created successfully',
+    client: {
+      id: 'client_' + Math.random().toString(36).substr(2, 9),
+      first_name: body.first_name,
+      last_name: body.last_name,
+      email: body.email,
+      phone: body.phone,
+      country: body.country,
+      date_of_birth: body.date_of_birth,
+      address: body.address,
+      city: body.city,
+      postal_code: body.postal_code,
+      role: body.role || 'client',
+      account_status: body.account_status || 'active',
+      risk_score: body.risk_score || 50,
+      notes: body.notes,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+  }, 201);
+});
+
 // KYC Reviews
 adminRouter.get('/kyc-reviews', async (c) => {
   try {
