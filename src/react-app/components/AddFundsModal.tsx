@@ -14,6 +14,8 @@ interface PaymentMethod {
   description: string;
   processingTime: string;
   fees: string;
+  dailyLimit: number;
+  presetAmounts: number[];
 }
 
 export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddFundsModalProps) {
@@ -51,7 +53,9 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
       icon: Building,
       description: 'Transfer funds directly from your bank account',
       processingTime: '1-3 business days',
-      fees: 'No fees'
+      fees: 'No fees',
+      dailyLimit: 50000,
+      presetAmounts: [10000, 25000, 50000]
     },
     {
       id: 'credit_card',
@@ -59,7 +63,9 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
       icon: CreditCard,
       description: 'Instant funding with your card',
       processingTime: 'Instant',
-      fees: '2.9% + $0.30'
+      fees: '2.9% + $0.30',
+      dailyLimit: 10000,
+      presetAmounts: [100, 500, 1000, 5000, 10000]
     },
     {
       id: 'crypto',
@@ -67,7 +73,9 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
       icon: Bitcoin,
       description: 'Deposit using Bitcoin, Ethereum, or other cryptocurrencies',
       processingTime: '10-60 minutes',
-      fees: 'Network fees apply'
+      fees: 'Network fees apply',
+      dailyLimit: 25000,
+      presetAmounts: [500, 2500, 5000, 10000, 25000]
     }
   ];
 
@@ -83,6 +91,13 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
   const handleSubmit = async () => {
     if (!selectedMethod || !amount || parseFloat(amount) <= 0) {
       setErrorMessage('Please select a payment method and enter a valid amount');
+      return;
+    }
+    
+    // Check daily limit
+    const method = paymentMethods.find(m => m.id === selectedMethod);
+    if (method && parseFloat(amount) > method.dailyLimit) {
+      setErrorMessage(`Amount exceeds daily limit of $${method.dailyLimit.toLocaleString()} for ${method.name}`);
       return;
     }
 
@@ -397,6 +412,14 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
             {/* Amount Input */}
             <div className="bg-black/20 rounded-xl p-6 border border-white/10">
               <h3 className="text-lg font-semibold text-white mb-4">Deposit Amount</h3>
+              {selectedMethod && (
+                <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                  <p className="text-sm text-blue-200">
+                    <span className="font-medium">Daily Limit: </span>
+                    ${paymentMethods.find(m => m.id === selectedMethod)?.dailyLimit.toLocaleString() || '0'}
+                  </p>
+                </div>
+              )}
               <div className="relative">
                 <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-lg">$</span>
                 <input
@@ -407,20 +430,26 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
                   placeholder="0.00"
                   min="1"
                   step="0.01"
+                  max={selectedMethod ? paymentMethods.find(m => m.id === selectedMethod)?.dailyLimit : undefined}
                   required
                 />
               </div>
-              <div className="flex gap-2 mt-3">
-                {[100, 500, 1000, 5000].map((presetAmount) => (
-                  <button
-                    key={presetAmount}
-                    onClick={() => setAmount(presetAmount.toString())}
-                    className="px-3 py-1 text-sm bg-slate-600/30 hover:bg-slate-600/50 text-slate-300 rounded-lg transition-colors"
-                  >
-                    ${presetAmount.toLocaleString()}
-                  </button>
-                ))}
-              </div>
+              {selectedMethod && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {paymentMethods.find(m => m.id === selectedMethod)?.presetAmounts.map((presetAmount) => (
+                    <button
+                      key={presetAmount}
+                      onClick={() => setAmount(presetAmount.toString())}
+                      className="px-3 py-1 text-sm bg-slate-600/30 hover:bg-slate-600/50 text-slate-300 rounded-lg transition-colors"
+                    >
+                      ${presetAmount.toLocaleString()}
+                    </button>
+                  )) || []}
+                </div>
+              )}
+              {!selectedMethod && (
+                <p className="text-sm text-slate-500 mt-3">Please select a payment method to see available deposit amounts</p>
+              )}
             </div>
 
             {/* Payment Method Selection */}
@@ -456,6 +485,10 @@ export default function AddFundsModal({ isOpen, onClose, userBalance = 0 }: AddF
                         <div className="flex justify-between">
                           <span className="text-slate-500">Fees:</span>
                           <span className="text-slate-400">{method.fees}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Daily Limit:</span>
+                          <span className="text-slate-400 font-medium">${method.dailyLimit.toLocaleString()}</span>
                         </div>
                       </div>
                     </button>
