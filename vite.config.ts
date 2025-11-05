@@ -8,6 +8,7 @@ export default defineConfig({
   plugins: [react(), cloudflare()],
   server: {
     host: true,
+    port: 5000,
     allowedHosts: true,
     https:
       process.env.HTTPS === "true"
