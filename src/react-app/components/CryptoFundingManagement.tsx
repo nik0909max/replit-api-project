@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Coins, Edit, Trash2, TrendingUp, TrendingDown, Star, Shield } from 'lucide-react';
+import { Plus, Search, Coins, Edit, Trash2, Star, Shield } from 'lucide-react';
 
 interface CryptoFunding {
   id: number;
