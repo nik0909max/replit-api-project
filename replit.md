@@ -8,6 +8,17 @@ The application serves multiple user roles including clients, administrators, an
 
 ## Recent Changes
 
+**November 2025 - Comprehensive UI/UX Improvements**
+- ✅ Created 8 reusable utility components (Toast, LoadingSkeleton, ConfirmDialog, EmptyState, ViewDetailsModal, ExportButton, Pagination)
+- ✅ Created 4 utility function modules (dataExport, pagination, debounce, filters)
+- ✅ Enhanced Login page with validation, Remember Me, password visibility toggle, and accessibility features
+- ✅ Applied comprehensive improvements to 5 priority admin components (Deposit, Client, Stock, Forex, IPO Management)
+- ✅ Added toast notifications, loading skeletons, confirmation dialogs, and empty states across all enhanced components
+- ✅ Implemented pagination, debounced search, and export functionality (CSV/JSON)
+- ✅ Added progress indicators, status badges, and visual feedback throughout
+- ✅ Enhanced accessibility with ARIA labels, keyboard navigation, and focus states
+- ✅ Created IMPROVEMENTS_GUIDE.md with step-by-step guide for applying improvements to remaining components
+
 **November 2025 - Login/Registration Fix**
 - ✅ Fixed login page infinite redirect loop caused by OAuth stub
 - ✅ Replaced Google OAuth button with email/password login form
