@@ -145,11 +145,18 @@ app.use("*", cors({
 // Rate limiting middleware with memory-efficient cleanup
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
-const RATE_LIMIT_MAX_REQUESTS = 100; // 100 requests per minute
+const RATE_LIMIT_MAX_REQUESTS = 500; // 500 requests per minute (more generous limit)
 let lastCleanup = Date.now();
 const CLEANUP_INTERVAL = 5 * 60 * 1000; // 5 minutes
 
 const rateLimitMiddleware = async (c: Context, next: Next) => {
+  // Skip rate limiting in development
+  const environment = getEnvironment(c.req.raw);
+  if (environment === 'development') {
+    await next();
+    return;
+  }
+  
   const clientIP = c.req.header('cf-connecting-ip') || 
                    c.req.header('x-forwarded-for') || 
                    'unknown';
