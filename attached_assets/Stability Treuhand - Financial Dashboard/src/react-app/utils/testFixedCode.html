@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixed JavaScript Code Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .test-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .test-section h2 {
+            color: #FFD700;
+            margin-top: 0;
+        }
+        
+        .success {
+            color: #90EE90;
+            font-weight: bold;
+        }
+        
+        .error {
+            color: #FF6B6B;
+            font-weight: bold;
+        }
+        
+        .code-block {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            margin: 10px 0;
+            border-left: 4px solid #FFD700;
+        }
+        
+        #test-container {
+            margin: 20px 0;
+        }
+        
+        .custom-element {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px dashed #FFD700;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            min-height: 50px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Fixed JavaScript Code Test Suite</h1>
+        
+        <div class="test-section">
+            <h2>📊 Test Results</h2>
+            <div id="test-results"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>🧩 Custom Elements Test</h2>
+            <p>Testing Proton Pass custom elements registration:</p>
+            <div id="custom-elements-test"></div>
+            <div id="test-container"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>⚛️ React Implementation Test</h2>
+            <div id="react-test"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>🛠️ Utilities Test</h2>
+            <div id="utilities-test"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>📝 Console Output</h2>
+            <p>Check the browser console for detailed logs</p>
+            <div class="code-block" id="console-output">Loading tests...</div>
+        </div>
+    </div>
+
+    <script src="fixedJavaScriptCode.js"></script>
+    <script>
+        // Test runner
+        function runTests() {
+            const results = [];
+            let testsPassed = 0;
+            let totalTests = 0;
+
+            function addTest(name, testFn) {
+                totalTests++;
+                try {
+                    const result = testFn();
+                    if (result) {
+                        testsPassed++;
+                        results.push(`<div class="success">✅ ${name}: PASSED</div>`);
+                    } else {
+                        results.push(`<div class="error">❌ ${name}: FAILED</div>`);
+                    }
+                } catch (error) {
+                    results.push(`<div class="error">❌ ${name}: ERROR - ${error.message}</div>`);
+                }
+            }
+
+            // Test 1: Check if EnhancedUtils is available
+            addTest("EnhancedUtils Availability", () => {
+                return typeof window.EnhancedUtils !== 'undefined';
+            });
+
+            // Test 2: Test utility functions
+            addTest("Utility Functions", () => {
+                const utils = window.EnhancedUtils;
+                return utils.isArray([1,2,3]) && 
+                       utils.isObject({}) && 
+                       utils.isFunction(() => {}) &&
+                       utils.isString("test") &&
+                       !utils.isNil("value");
+            });
+
+            // Test 3: Test React implementation
+            addTest("React Implementation", () => {
+                const React = window.ReactCustom;
+                if (!React) return false;
+                
+                const element = React.createElement('div', { className: 'test' }, 'Hello');
+                return element && 
+                       element.type === 'div' && 
+                       element.props.className === 'test' &&
+                       element.props.children === 'Hello';
+            });
+
+            // Test 4: Test Proton Pass elements registration
+            addTest("Proton Pass Elements", () => {
+                return typeof window.registerPassElements === 'function' &&
+                       customElements.get('protonpass-root-test') !== undefined &&
+                       customElements.get('protonpass-control-test') !== undefined;
+            });
+
+            // Test 5: Test custom element creation
+            addTest("Custom Element Creation", () => {
+                try {
+                    const rootElement = document.createElement('protonpass-root-test');
+                    const controlElement = document.createElement('protonpass-control-test');
+                    
+                    document.getElementById('test-container').appendChild(rootElement);
+                    document.getElementById('test-container').appendChild(controlElement);
+                    
+                    rootElement.innerHTML = '<p>Root Element Test</p>';
+                    controlElement.innerHTML = '<p>Control Element Test</p>';
+                    
+                    rootElement.className = 'custom-element';
+                    controlElement.className = 'custom-element';
+                    
+                    return true;
+                } catch (error) {
+                    console.error('Custom element creation error:', error);
+                    return false;
+                }
+            });
+
+            // Test 6: Test ID generation
+            addTest("ID Generation", () => {
+                const id1 = window.EnhancedUtils.generateId(8);
+                const id2 = window.EnhancedUtils.generateId(8);
+                return id1.length === 8 && id2.length === 8 && id1 !== id2;
+            });
+
+            // Display results
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <strong>Tests Passed: ${testsPassed}/${totalTests}</strong>
+                    ${testsPassed === totalTests ? 
+                        '<div class="success">🎉 All tests passed!</div>' : 
+                        '<div class="error">⚠️ Some tests failed</div>'
+                    }
+                </div>
+                ${results.join('')}
+            `;
+
+            // Update other sections
+            updateCustomElementsTest();
+            updateReactTest();
+            updateUtilitiesTest();
+            updateConsoleOutput();
+        }
+
+        function updateCustomElementsTest() {
+            const div = document.getElementById('custom-elements-test');
+            if (typeof window.registerPassElements === 'function') {
+                div.innerHTML = `
+                    <div class="success">✅ registerPassElements function available</div>
+                    <div class="success">✅ protonpass-root-test: ${customElements.get('protonpass-root-test') ? 'Registered' : 'Not registered'}</div>
+                    <div class="success">✅ protonpass-control-test: ${customElements.get('protonpass-control-test') ? 'Registered' : 'Not registered'}</div>
+                `;
+            } else {
+                div.innerHTML = '<div class="error">❌ registerPassElements function not available</div>';
+            }
+        }
+
+        function updateReactTest() {
+            const div = document.getElementById('react-test');
+            const React = window.ReactCustom;
+            
+            if (React) {
+                try {
+                    const element = React.createElement('div', { className: 'test-class' }, 'Test Content');
+                    const fragment = React.createElement(React.Fragment, {}, 'Fragment test');
+                    
+                    div.innerHTML = `
+                        <div class="success">✅ React implementation available</div>
+                        <div class="success">✅ createElement working</div>
+                        <div class="success">✅ Fragment available</div>
+                        <div class="code-block">Element: ${JSON.stringify(element, null, 2)}</div>
+                    `;
+                } catch (error) {
+                    div.innerHTML = `<div class="error">❌ React test failed: ${error.message}</div>`;
+                }
+            } else {
+                div.innerHTML = '<div class="error">❌ React implementation not available</div>';
+            }
+        }
+
+        function updateUtilitiesTest() {
+            const div = document.getElementById('utilities-test');
+            const utils = window.EnhancedUtils;
+            
+            if (utils) {
+                const tests = {
+                    'Array Check': utils.isArray([1,2,3]),
+                    'Object Check': utils.isObject({}),
+                    'Function Check': utils.isFunction(() => {}),
+                    'String Check': utils.isString('test'),
+                    'Number Check': utils.isNumber(42),
+                    'Null Check': utils.isNull(null),
+                    'ID Generation': utils.generateId(6).length === 6
+                };
+
+                const testResults = Object.entries(tests).map(([test, result]) => 
+                    `<div class="${result ? 'success' : 'error'}">${result ? '✅' : '❌'} ${test}: ${result}</div>`
+                ).join('');
+
+                div.innerHTML = testResults;
+            } else {
+                div.innerHTML = '<div class="error">❌ EnhancedUtils not available</div>';
+            }
+        }
+
+        function updateConsoleOutput() {
+            const div = document.getElementById('console-output');
+            div.textContent = 'All tests completed! Check browser console (F12) for detailed output.';
+        }
+
+        // Run tests when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(runTests, 500); // Small delay to ensure everything is loaded
+        });
+
+        // Add some interactive elements
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.custom-element')) {
+                e.target.closest('.custom-element').style.background = 'rgba(255, 215, 0, 0.2)';
+                setTimeout(() => {
+                    e.target.closest('.custom-element').style.background = 'rgba(255, 255, 255, 0.1)';
+                }, 200);
+            }
+        });
+    </script>
+</body>
+</html>
