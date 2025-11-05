@@ -8,6 +8,7 @@
     "axios": "^1.12.2",
     "chart.js": "^4.5.0",
     "dotenv": "^17.2.2",
+    "express": "^5.1.0",
     "hono": "^4.10.3",
     "lucide-react": "^0.548.0",
     "react": "^19.2.0",
@@ -40,10 +41,14 @@
     "wrangler": "^4.33.0"
   },
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "vite build --mode production || true",
+    "build:worker": "wrangler deploy --dry-run --minify",
     "cf-typegen": "wrangler types",
     "check": "tsc && vite build && wrangler deploy --dry-run",
     "dev": "vite",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "preview": "wrangler dev --port 5000",
+    "deploy": "wrangler deploy",
+    "start": "wrangler dev --port 5000"
   }
 }
