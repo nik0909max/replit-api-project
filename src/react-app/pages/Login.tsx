@@ -6,7 +6,7 @@ import { AlertCircle, Loader } from 'lucide-react';
 import LanguageSelector from '../components/LanguageSelector';
 
 export default function Login() {
-  const { user, isPending, login } = useAuth();
+  const { user, login } = useAuth();
   const { } = useLanguage();
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
