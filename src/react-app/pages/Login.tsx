@@ -23,9 +23,12 @@ export default function Login() {
   const [pending2FAUserId, setPending2FAUserId] = useState('');
 
   useEffect(() => {
-    if (user) {
-      window.location.href = '/';
-    }
+    // FIX: Removed automatic redirect to prevent infinite redirect loop
+    // The login page should only redirect AFTER a successful login action,
+    // not based on checking existing authentication state
+    // if (user) {
+    //   window.location.href = '/';
+    // }
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('registered') === 'true') {

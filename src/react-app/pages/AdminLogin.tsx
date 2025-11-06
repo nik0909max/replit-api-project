@@ -16,17 +16,19 @@ export default function AdminLogin() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Redirect if already logged in as admin
-    if ((user || isAuthenticated)) {
-      // Check if user has admin role
-      const userData = JSON.parse(localStorage.getItem('auth_user') || '{}');
-      if (userData.role === 'admin') {
-        window.location.href = '/admin';
-      } else {
-        // Not an admin, redirect to regular login
-        window.location.href = '/login';
-      }
-    }
+    // FIX: Removed automatic redirect to prevent infinite redirect loop
+    // The admin login page should only redirect AFTER a successful login action,
+    // not based on checking existing authentication state
+    // if ((user || isAuthenticated)) {
+    //   // Check if user has admin role
+    //   const userData = JSON.parse(localStorage.getItem('auth_user') || '{}');
+    //   if (userData.role === 'admin') {
+    //     window.location.href = '/admin';
+    //   } else {
+    //     // Not an admin, redirect to regular login
+    //     window.location.href = '/login';
+    //   }
+    // }
   }, [user, isAuthenticated]);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
