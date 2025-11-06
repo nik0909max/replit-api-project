@@ -14,6 +14,7 @@ import stockHoldersRoutes from './api/stock-holders';
 import adminRouter from './routes/admin';
 import createClientRoutes from './api/create-client';
 import authClientRoutes from './api/auth-client';
+import authRoutes from './api/auth';
 import attributionReportingRoutes from './api/attribution-reporting';
 import stabilityIntegrationRoutes from './api/stability-integration';
 import emailNotificationsRoutes from './api/email-notifications';
@@ -321,8 +322,8 @@ app.post("/api/auth/register", async (c) => {
 // Local login endpoint (admin and clients)
 app.post("/api/auth/login", async (c) => {
   try {
-    const body = await c.req.json() as { email?: string; password?: string };
-    const { email, password } = body;
+    const body = await c.req.json() as { email?: string; password?: string; totpCode?: string };
+    const { email, password, totpCode } = body;
 
     if (!email || !password) {
       return c.json({ error: 'Email and password are required' }, 400);
@@ -361,10 +362,54 @@ app.post("/api/auth/login", async (c) => {
     if (!account) {
       return c.json({ error: 'Invalid credentials' }, 401);
     }
-    const acc = account as { id: string; email: string; role: string; password_hash: string; password_salt: string };
+    const acc = account as { id: string; email: string; role: string; password_hash: string; password_salt: string; two_factor_enabled?: number; two_factor_secret?: string; two_factor_backup_codes?: string };
     const ok = (await hashPassword(password, acc.password_salt)) === acc.password_hash;
     if (!ok) {
       return c.json({ error: 'Invalid credentials' }, 401);
+    }
+
+    // Check if 2FA is enabled
+    if (acc.two_factor_enabled) {
+      // If no TOTP code provided, return that 2FA is required
+      if (!totpCode) {
+        return c.json({ 
+          requires2FA: true,
+          userId: acc.id,
+          message: 'Please enter your 2FA code' 
+        });
+      }
+
+      // Import speakeasy to verify the code
+      const speakeasy = await import('speakeasy');
+      
+      // Verify TOTP code
+      const totpVerified = speakeasy.totp.verify({
+        secret: acc.two_factor_secret || '',
+        encoding: 'base32',
+        token: totpCode,
+        window: 2
+      });
+
+      let backupCodeUsed = false;
+      
+      // If TOTP fails, check backup codes
+      if (!totpVerified && acc.two_factor_backup_codes) {
+        const backupCodes = JSON.parse(acc.two_factor_backup_codes);
+        const codeIndex = backupCodes.indexOf(totpCode);
+        
+        if (codeIndex !== -1) {
+          // Remove used backup code
+          backupCodes.splice(codeIndex, 1);
+          await c.env.DB.prepare(
+            'UPDATE user_accounts SET two_factor_backup_codes = ? WHERE id = ?'
+          ).bind(JSON.stringify(backupCodes), acc.id).run();
+          backupCodeUsed = true;
+        }
+      }
+
+      if (!totpVerified && !backupCodeUsed) {
+        return c.json({ error: 'Invalid 2FA code' }, 401);
+      }
     }
 
     const token = await createSession(c.env.DB, acc.id);
@@ -442,6 +487,7 @@ app.route('/api/crypto', cryptoAssetsRoutes);
 app.route('/api/cryptapi', cryptapiRoutes);
 app.route('/client', createClientRoutes);
 app.route('/api/auth', authClientRoutes);
+app.route('/api/auth', authRoutes);
 
 // Leads management endpoints with proper error handling
 app.get('/api/leads', async (c, next) => {

@@ -27,6 +27,8 @@ import AdminLogin from "@/react-app/pages/AdminLogin";
 import Register from "@/react-app/pages/Register";
 import ClientRegister from "@/react-app/pages/ClientRegister";
 import AuthCallback from "@/react-app/pages/AuthCallback";
+import ForgotPassword from "@/react-app/pages/ForgotPassword";
+import ResetPassword from "@/react-app/pages/ResetPassword";
 import KYC from "@/react-app/pages/KYC";
 import Admin from "@/react-app/pages/Admin";
 import TestAdmin from "@/react-app/pages/TestAdmin";
@@ -53,6 +55,8 @@ export default function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/register/client" element={<ClientRegister />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
           <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
           <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />
           <Route path="/markets" element={<ProtectedRoute><Markets /></ProtectedRoute>} />

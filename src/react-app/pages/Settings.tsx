@@ -3,6 +3,7 @@ import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import AccountManagement from '../components/AccountManagement';
 import FundsManagement from '../components/FundsManagement';
+import TwoFactorSetup from '../components/TwoFactorSetup';
 import { Settings as SettingsIcon, User, Bell, Shield, Palette, Wallet } from 'lucide-react';
 
 export default function Settings() {
@@ -223,39 +224,25 @@ export default function Settings() {
 
           {/* Security Settings */}
           {activeTab === 'security' && (
-            <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
-              <div className="flex items-center gap-3 mb-6">
-                <Shield className="w-5 h-5 text-green-400" />
-                <h2 className="text-xl font-bold text-white">Security Settings</h2>
-              </div>
+            <div className="space-y-6">
+              <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
+                <div className="flex items-center gap-3 mb-6">
+                  <Shield className="w-5 h-5 text-green-400" />
+                  <h2 className="text-xl font-bold text-white">Security Settings</h2>
+                </div>
 
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-black/20 rounded-xl">
-                  <div>
-                    <h3 className="font-medium text-white">Two-Factor Authentication</h3>
-                    <p className="text-sm text-slate-400">Add an extra layer of security to your account</p>
+                <div className="space-y-4">
+                  <div className="p-4 bg-black/20 rounded-xl">
+                    <h3 className="font-medium text-white mb-2">Change Password</h3>
+                    <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition-colors">
+                      Update Password
+                    </button>
                   </div>
-                  <button
-                    onClick={() => handleToggle('twoFactorAuth')}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                      settings.twoFactorAuth ? 'bg-green-600' : 'bg-gray-600'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        settings.twoFactorAuth ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <div className="p-4 bg-black/20 rounded-xl">
-                  <h3 className="font-medium text-white mb-2">Change Password</h3>
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition-colors">
-                    Update Password
-                  </button>
                 </div>
               </div>
+
+              {/* Two-Factor Authentication Section */}
+              <TwoFactorSetup />
             </div>
           )}
 
