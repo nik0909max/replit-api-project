@@ -64,7 +64,6 @@ function toHex(buffer: ArrayBuffer): string {
 }
 
 async function sha256(input: string): Promise<string> {
-  // @ts-expect-error Cloudflare Workers provide global crypto in workers runtime
   const enc = new TextEncoder();
   const buf = await crypto.subtle.digest('SHA-256', enc.encode(input));
   return toHex(buf);
@@ -75,9 +74,7 @@ async function hashPassword(password: string, salt: string): Promise<string> {
 }
 
 function randomToken(): string {
-  // @ts-expect-error Global crypto is available in Cloudflare Workers
   const arr = new Uint8Array(32);
-  // @ts-expect-error Global crypto is available in Cloudflare Workers
   crypto.getRandomValues(arr);
   return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
 }

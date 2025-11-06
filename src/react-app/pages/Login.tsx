@@ -6,7 +6,7 @@ import { AlertCircle, Loader, Eye, EyeOff, CheckCircle, Shield } from 'lucide-re
 import LanguageSelector from '../components/LanguageSelector';
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user } = useAuth();
   const { } = useLanguage();
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
