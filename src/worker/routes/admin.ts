@@ -1037,4 +1037,302 @@ adminRouter.patch('/kyc/:userId', async (c) => {
   }
 });
 
+// Client Import Endpoint
+adminRouter.post('/clients/import', async (c) => {
+  try {
+    console.log('Admin API request: /api/admin/clients/import');
+    console.log('Bypassing auth check for development');
+    
+    // Get the form data
+    const formData = await c.req.formData();
+    const file = formData.get('file') as File;
+    
+    if (!file) {
+      return c.json({ error: 'No file uploaded' }, 400);
+    }
+    
+    // Validate file type
+    const fileName = file.name.toLowerCase();
+    if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xls') && !fileName.endsWith('.csv')) {
+      return c.json({ error: 'Invalid file type. Please upload an Excel file (.xlsx, .xls) or CSV file.' }, 400);
+    }
+    
+    // Import xlsx library
+    const xlsx = await import('xlsx');
+    
+    // Read file buffer
+    const buffer = await file.arrayBuffer();
+    const data = new Uint8Array(buffer);
+    
+    // Parse Excel file
+    const workbook = xlsx.read(data, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = xlsx.utils.sheet_to_json(firstSheet, { defval: '' });
+    
+    if (!rows || rows.length === 0) {
+      return c.json({ error: 'No data found in the Excel file' }, 400);
+    }
+    
+    // Process import options from form data
+    const duplicateHandling = formData.get('duplicateHandling') || 'skip';
+    const generatePasswords = formData.get('generatePasswords') !== 'false';
+    
+    // Column mapping function - maps common variations to standard field names
+    const mapColumnName = (colName: string): string => {
+      const col = colName.toLowerCase().trim();
+      const mappings: Record<string, string> = {
+        'email': 'email',
+        'e-mail': 'email',
+        'email address': 'email',
+        'mail': 'email',
+        'first name': 'first_name',
+        'firstname': 'first_name',
+        'fname': 'first_name',
+        'given name': 'first_name',
+        'last name': 'last_name',
+        'lastname': 'last_name',
+        'lname': 'last_name',
+        'surname': 'last_name',
+        'family name': 'last_name',
+        'phone': 'phone',
+        'phone number': 'phone',
+        'telephone': 'phone',
+        'mobile': 'phone',
+        'country': 'country',
+        'nation': 'country',
+        'address': 'address',
+        'street': 'address',
+        'street address': 'address',
+        'city': 'city',
+        'town': 'city',
+        'postal code': 'postal_code',
+        'postalcode': 'postal_code',
+        'zip': 'postal_code',
+        'zipcode': 'postal_code',
+        'zip code': 'postal_code',
+        'postcode': 'postal_code',
+        'balance': 'initial_balance',
+        'initial balance': 'initial_balance',
+        'starting balance': 'initial_balance',
+        'deposit': 'initial_balance',
+        'initial deposit': 'initial_balance',
+        'password': 'password',
+        'pass': 'password'
+      };
+      
+      return mappings[col] || col;
+    };
+    
+    // Helper function to generate secure password
+    const generatePassword = (): string => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*';
+      let password = '';
+      const array = new Uint8Array(12);
+      crypto.getRandomValues(array);
+      for (let i = 0; i < 12; i++) {
+        password += chars[array[i] % chars.length];
+      }
+      return password;
+    };
+    
+    // Helper function to generate random salt
+    const generateSalt = (): string => {
+      const array = new Uint8Array(16);
+      crypto.getRandomValues(array);
+      return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
+    };
+    
+    // Helper function to hash password
+    const hashPassword = async (password: string, salt: string): Promise<string> => {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(password + ':' + salt);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = new Uint8Array(hashBuffer);
+      return Array.from(hashArray).map(b => b.toString(16).padStart(2, '0')).join('');
+    };
+    
+    // Process each row
+    const results = {
+      total: rows.length,
+      successful: 0,
+      skipped: 0,
+      failed: 0,
+      errors: [] as Array<{ row: number; email?: string; error: string }>,
+      importedClients: [] as Array<{ email: string; password?: string; name: string }>
+    };
+    
+    for (let i = 0; i < rows.length; i++) {
+      const rowData = rows[i] as Record<string, unknown>;
+      const rowNumber = i + 2; // Excel rows start at 1, plus header row
+      
+      try {
+        // Map columns to standard field names
+        const mappedData: Record<string, unknown> = {};
+        for (const [key, value] of Object.entries(rowData)) {
+          const mappedKey = mapColumnName(key);
+          mappedData[mappedKey] = value;
+        }
+        
+        // Extract and validate required fields
+        const email = String(mappedData.email || '').trim();
+        if (!email || !email.includes('@')) {
+          results.errors.push({ row: rowNumber, error: 'Invalid or missing email address' });
+          results.failed++;
+          continue;
+        }
+        
+        // Check for existing user
+        const existingUser = await c.env.DB.prepare(
+          'SELECT id FROM user_accounts WHERE email = ?'
+        ).bind(email).first();
+        
+        if (existingUser) {
+          if (duplicateHandling === 'skip') {
+            results.skipped++;
+            continue;
+          } else if (duplicateHandling === 'update') {
+            // Update existing user profile
+            const updateData = {
+              first_name: String(mappedData.first_name || '').trim(),
+              last_name: String(mappedData.last_name || '').trim(),
+              phone: String(mappedData.phone || '').trim(),
+              country: String(mappedData.country || '').trim(),
+              address: String(mappedData.address || '').trim(),
+              city: String(mappedData.city || '').trim(),
+              postal_code: String(mappedData.postal_code || '').trim()
+            };
+            
+            await c.env.DB.prepare(`
+              UPDATE user_profiles 
+              SET first_name = ?, last_name = ?, phone = ?, country = ?, 
+                  address = ?, city = ?, postal_code = ?, updated_at = datetime('now')
+              WHERE user_id = (SELECT id FROM user_accounts WHERE email = ?)
+            `).bind(
+              updateData.first_name,
+              updateData.last_name,
+              updateData.phone,
+              updateData.country,
+              updateData.address,
+              updateData.city,
+              updateData.postal_code,
+              email
+            ).run();
+            
+            results.successful++;
+            results.importedClients.push({
+              email,
+              name: `${updateData.first_name} ${updateData.last_name}`.trim()
+            });
+            continue;
+          }
+        }
+        
+        // Extract other fields with defaults
+        const userData = {
+          email,
+          first_name: String(mappedData.first_name || '').trim(),
+          last_name: String(mappedData.last_name || '').trim(),
+          phone: String(mappedData.phone || '').trim(),
+          country: String(mappedData.country || '').trim(),
+          address: String(mappedData.address || '').trim(),
+          city: String(mappedData.city || '').trim(),
+          postal_code: String(mappedData.postal_code || '').trim(),
+          initial_balance: parseFloat(String(mappedData.initial_balance || '0')) || 0,
+          password: String(mappedData.password || '').trim()
+        };
+        
+        // Generate password if needed
+        let finalPassword = userData.password;
+        if (!finalPassword && generatePasswords) {
+          finalPassword = generatePassword();
+        }
+        
+        if (!finalPassword) {
+          results.errors.push({ row: rowNumber, email, error: 'Password required but not provided' });
+          results.failed++;
+          continue;
+        }
+        
+        // Create user account
+        const userId = `user_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        const salt = generateSalt();
+        const passwordHash = await hashPassword(finalPassword, salt);
+        
+        // Insert into user_accounts
+        await c.env.DB.prepare(`
+          INSERT INTO user_accounts (id, email, password_hash, password_salt, role, created_at)
+          VALUES (?, ?, ?, ?, 'client', datetime('now'))
+        `).bind(userId, userData.email, passwordHash, salt).run();
+        
+        // Insert into user_profiles
+        await c.env.DB.prepare(`
+          INSERT INTO user_profiles (
+            user_id, role, first_name, last_name, email, phone, country, 
+            address, city, postal_code, is_verified, account_status, 
+            created_at, updated_at
+          ) VALUES (?, 'client', ?, ?, ?, ?, ?, ?, ?, ?, 0, 'active', datetime('now'), datetime('now'))
+        `).bind(
+          userId,
+          userData.first_name,
+          userData.last_name,
+          userData.email,
+          userData.phone,
+          userData.country,
+          userData.address,
+          userData.city,
+          userData.postal_code
+        ).run();
+        
+        // Create initial balance record if specified
+        if (userData.initial_balance > 0) {
+          await c.env.DB.prepare(`
+            INSERT INTO client_balances (
+              user_id, cash_balance, available_balance, margin_balance, 
+              portfolio_value, total_equity, currency, last_updated, created_at, updated_at
+            ) VALUES (?, ?, ?, 0, 0, ?, 'USD', datetime('now'), datetime('now'), datetime('now'))
+          `).bind(userId, userData.initial_balance, userData.initial_balance, userData.initial_balance).run();
+        } else {
+          // Create default balance record
+          await c.env.DB.prepare(`
+            INSERT INTO client_balances (
+              user_id, cash_balance, available_balance, margin_balance, 
+              portfolio_value, total_equity, currency, last_updated, created_at, updated_at
+            ) VALUES (?, 0, 0, 0, 0, 0, 'USD', datetime('now'), datetime('now'), datetime('now'))
+          `).bind(userId).run();
+        }
+        
+        results.successful++;
+        results.importedClients.push({
+          email: userData.email,
+          password: userData.password !== finalPassword ? finalPassword : undefined,
+          name: `${userData.first_name} ${userData.last_name}`.trim() || userData.email
+        });
+        
+      } catch (error) {
+        console.error(`Error processing row ${rowNumber}:`, error);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        results.errors.push({ 
+          row: rowNumber, 
+          email: String(mappedData?.email || ''),
+          error: errorMessage 
+        });
+        results.failed++;
+      }
+    }
+    
+    return c.json({
+      success: true,
+      message: `Import completed: ${results.successful} successful, ${results.skipped} skipped, ${results.failed} failed`,
+      results
+    });
+    
+  } catch (error) {
+    console.error('Error in client import:', error);
+    return c.json({ 
+      error: 'Failed to import clients', 
+      details: error instanceof Error ? error.message : 'Unknown error' 
+    }, 500);
+  }
+});
+
 export default adminRouter;
