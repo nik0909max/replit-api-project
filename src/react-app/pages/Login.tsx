@@ -106,17 +106,32 @@ export default function Login() {
       setIsLoading(true);
       setError('');
       
-      const success = await login(email, password);
+      // Login via API
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
       
-      if (success) {
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
         if (rememberMe) {
           localStorage.setItem('rememberedEmail', email);
         } else {
           localStorage.removeItem('rememberedEmail');
         }
-        window.location.href = '/';
+        
+        // Route based on user role
+        if (data.user && data.user.role === 'admin') {
+          window.location.href = '/admin';
+        } else {
+          window.location.href = '/portfolio';
+        }
       } else {
-        setError('Invalid email or password. Please check your credentials and try again.');
+        setError(data.error || 'Invalid email or password. Please check your credentials and try again.');
       }
     } catch (error: unknown) {
       console.error('Login error:', error);
