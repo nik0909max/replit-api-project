@@ -17,35 +17,18 @@ export default function ProtectedAdminRoute({ children }: ProtectedAdminRoutePro
   const [hasAccess, setHasAccess] = useState(false);
 
   useEffect(() => {
-    // Grant admin access in development environment only
-    const isDev = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    
-    if (isDev || isDevAdmin || isDevelopment) {
-      console.log('🛠️ Development Admin Mode - granting full admin access');
-      setUserProfile({ role: 'admin' });
-      setHasAccess(true);
-      setIsLoading(false);
-      return;
-    }
-    
-    // Production mode - check authentication
+    // Always check actual user authentication and role
     fetchUserProfile();
   }, [isDevAdmin, isDevelopment]);
 
   const fetchUserProfile = async () => {
     try {
       setIsLoading(true);
-      const isDevelopment = window.location.hostname === 'localhost';
-      if (isDevelopment) {
-        setUserProfile({ role: 'admin' });
-        setHasAccess(true);
-        return;
-      }
       const response = await fetch('/api/auth/me', { credentials: 'include' });
       if (response.ok) {
         const userData = await response.json();
         const isAdmin = userData.role === 'admin';
-        setUserProfile({ role: isAdmin ? 'admin' : 'client' });
+        setUserProfile({ role: userData.role || 'client' });
         setHasAccess(isAdmin);
       } else {
         setUserProfile({ role: 'client' });
