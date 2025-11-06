@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useMochaAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { AlertCircle, Loader, Eye, EyeOff, CheckCircle, Shield } from 'lucide-react';
 import LanguageSelector from '../components/LanguageSelector';
+import TwoFactorVerification from '../components/TwoFactorVerification';
 
 export default function Login() {
   const { user } = useAuth();
@@ -18,6 +19,8 @@ export default function Login() {
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [touched, setTouched] = useState({ email: false, password: false });
+  const [show2FA, setShow2FA] = useState(false);
+  const [pending2FAUserId, setPending2FAUserId] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -117,18 +120,30 @@ export default function Login() {
       
       const data = await response.json();
       
-      if (response.ok && data.success) {
-        if (rememberMe) {
-          localStorage.setItem('rememberedEmail', email);
-        } else {
-          localStorage.removeItem('rememberedEmail');
+      if (response.ok) {
+        // Check if 2FA is required
+        if (data.requires2FA) {
+          setPending2FAUserId(data.userId);
+          setShow2FA(true);
+          setIsLoading(false);
+          return;
         }
         
-        // Route based on user role
-        if (data.user && data.user.role === 'admin') {
-          window.location.href = '/admin';
+        if (data.success) {
+          if (rememberMe) {
+            localStorage.setItem('rememberedEmail', email);
+          } else {
+            localStorage.removeItem('rememberedEmail');
+          }
+          
+          // Route based on user role
+          if (data.user && data.user.role === 'admin') {
+            window.location.href = '/admin';
+          } else {
+            window.location.href = '/portfolio';
+          }
         } else {
-          window.location.href = '/portfolio';
+          setError(data.error || 'Invalid email or password. Please check your credentials and try again.');
         }
       } else {
         setError(data.error || 'Invalid email or password. Please check your credentials and try again.');
@@ -397,6 +412,25 @@ export default function Login() {
           </div>
         </div>
       </div>
+      
+      {show2FA && (
+        <TwoFactorVerification
+          userId={pending2FAUserId}
+          onSuccess={(user) => {
+            // Route based on user role
+            if (user.role === 'admin') {
+              window.location.href = '/admin';
+            } else {
+              window.location.href = '/portfolio';
+            }
+          }}
+          onCancel={() => {
+            setShow2FA(false);
+            setPending2FAUserId('');
+            setIsLoading(false);
+          }}
+        />
+      )}
     </div>
   );
 }
