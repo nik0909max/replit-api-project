@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import * as Icons from 'lucide-react';
 import { navigationSections } from '../lib/data';
-import { useLanguage } from '../hooks/useLanguage';
 
 interface UserProfile {
   role: 'client' | 'admin' | 'support';
@@ -11,7 +10,6 @@ interface UserProfile {
 export default function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLanguage();
   const [activeSection, setActiveSection] = useState('dashboard');
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
@@ -96,32 +94,30 @@ export default function Sidebar() {
       {navigationSections.map((section) => {
         // Filter items based on user role
         const accessibleItems = section.items.filter(hasAccess);
-        
+
         // Don't render section if no accessible items
         if (accessibleItems.length === 0) return null;
-        
+
         return (
           <div key={section.title} className="flex flex-col gap-4">
             <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider border-b border-white/10 pb-2 bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              {t(section.titleKey || section.title)}
+              {section.title}
             </h3>
             <nav className="space-y-2">
               {accessibleItems.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => handleNavigation(item.section)}
-                  className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 group relative overflow-hidden ${
-                    activeSection === item.section
-                      ? 'bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 text-white shadow-2xl shadow-blue-500/30 transform scale-105'
-                      : 'text-slate-300 hover:bg-gradient-to-r hover:from-white/5 hover:to-white/10 hover:text-white hover:shadow-lg hover:shadow-white/5 hover:transform hover:scale-102'
-                  }`}
+                  className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 group relative overflow-hidden ${activeSection === item.section
+                    ? 'bg-gradient-to-r from-blue-600 via-purple-600 to-teal-600 text-white shadow-2xl shadow-blue-500/30 transform scale-105'
+                    : 'text-slate-300 hover:bg-gradient-to-r hover:from-white/5 hover:to-white/10 hover:text-white hover:shadow-lg hover:shadow-white/5 hover:transform hover:scale-102'
+                    }`}
                 >
-                  <div className={`relative z-10 transition-all duration-300 ${
-                    activeSection === item.section ? 'text-white drop-shadow-lg' : 'text-slate-400 group-hover:text-white'
-                  }`}>
+                  <div className={`relative z-10 transition-all duration-300 ${activeSection === item.section ? 'text-white drop-shadow-lg' : 'text-slate-400 group-hover:text-white'
+                    }`}>
                     {getIcon(item.icon)}
                   </div>
-                  <span className="relative z-10 transition-all duration-300">{t(item.labelKey || item.label)}</span>
+                  <span className="relative z-10 transition-all duration-300">{item.label}</span>
                   {activeSection === item.section && (
                     <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 via-purple-600/20 to-teal-600/20 blur-xl"></div>
                   )}

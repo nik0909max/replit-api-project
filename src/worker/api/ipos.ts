@@ -355,13 +355,13 @@ app.patch('/:id', adminSessionMiddleware, zValidator('param', IdParamSchema), zV
     const db = c.env.DB;
 
     // Fetch current for optimistic locking
-    const current = await db.prepare('SELECT updated_at FROM ipo_stocks WHERE id = ?').bind(idNum).first();
+    const current = await db.prepare('SELECT updated_at FROM ipo_stocks WHERE id = ?').bind(idNum).first<{ updated_at: string }>();
     if (!current) {
       return c.json({ error: 'IPO not found' }, 404);
     }
 
-  const setClauses: string[] = ['updated_at = datetime("now")'];
-  const values: unknown[] = [];
+    const setClauses: string[] = ['updated_at = datetime("now")'];
+    const values: unknown[] = [];
     const fields = Object.keys(fieldMap);
     for (const field of fields) {
       if (validatedData[field as keyof typeof validatedData] !== undefined) {

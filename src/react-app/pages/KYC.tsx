@@ -1,17 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import PhotoUpload from '../components/PhotoUpload';
 import { useLanguage } from '../hooks/useLanguage';
-import { 
-  FileText, 
-  Upload, 
-  CheckCircle, 
-  XCircle, 
-  Clock, 
-  Shield, 
-  User, 
-  MapPin, 
+import {
+  FileText,
+  Upload,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Shield,
+  User,
+  MapPin,
   Phone as PhoneIcon,
   AlertTriangle
 } from 'lucide-react';
@@ -21,37 +21,36 @@ export default function KYC() {
   const [verificationStatus, setVerificationStatus] = useState({
     identity: 'pending',
     address: 'pending',
-    phone: 'pending',
-    overall: 'pending'
+    phone: 'pending'
   });
 
   const [uploadedDocuments, setUploadedDocuments] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
-  useEffect(() => {
-    // Check overall status based on individual verifications
-    const { identity, address, phone } = verificationStatus;
+  const { identity, address, phone } = verificationStatus;
+
+  const overallStatus = (() => {
     if (identity === 'approved' && address === 'approved' && phone === 'approved') {
-      setVerificationStatus(prev => ({ ...prev, overall: 'approved' }));
+      return 'approved';
     } else if (identity === 'rejected' || address === 'rejected' || phone === 'rejected') {
-      setVerificationStatus(prev => ({ ...prev, overall: 'rejected' }));
+      return 'rejected';
     } else {
-      setVerificationStatus(prev => ({ ...prev, overall: 'pending' }));
+      return 'pending';
     }
-  }, [verificationStatus.identity, verificationStatus.address, verificationStatus.phone]);
+  })();
 
   const handleFileUpload = async (file: File, documentType: string) => {
     setIsUploading(true);
-    
+
     // Simulate file upload
     await new Promise(resolve => setTimeout(resolve, 2000));
-    
+
     // In a real implementation, you would upload the file to your storage service
     console.log('Uploading document:', file.name, 'type:', documentType);
-    
+
     setUploadedDocuments(prev => [...prev, documentType]);
     setIsUploading(false);
-    
+
     // Update verification status based on uploaded documents
     if (documentType === 'passport' || documentType === 'license' || documentType === 'nationalId') {
       setVerificationStatus(prev => ({ ...prev, identity: 'approved' }));
@@ -63,15 +62,15 @@ export default function KYC() {
 
   const handlePhotoUpload = async (file: File) => {
     setIsUploading(true);
-    
+
     // Simulate photo upload
     await new Promise(resolve => setTimeout(resolve, 2000));
-    
+
     // In a real implementation, you would upload the file to your storage service
     console.log('Uploading photo with ID:', file.name);
-    
+
     setIsUploading(false);
-    
+
     // Update verification status
     setVerificationStatus(prev => ({ ...prev, identity: 'approved' }));
   };
@@ -113,10 +112,10 @@ export default function KYC() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       <Header />
-      
+
       <div className="flex gap-6 p-6">
         <Sidebar />
-        
+
         <main className="flex-1 space-y-6">
           {/* KYC Header */}
           <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
@@ -133,7 +132,7 @@ export default function KYC() {
             {/* Verification Status */}
             <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
               <h2 className="text-xl font-bold text-white mb-6">{t('kyc.verificationStatus')}</h2>
-              
+
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-4 bg-black/20 rounded-xl">
                   <div className="flex items-center gap-3">
@@ -146,8 +145,8 @@ export default function KYC() {
                   <div className="flex items-center gap-2">
                     {getStatusIcon(verificationStatus.identity)}
                     <span className={`text-sm font-medium ${getStatusColor(verificationStatus.identity)}`}>
-                      {verificationStatus.identity === 'approved' ? t('kyc.approved') : 
-                       verificationStatus.identity === 'rejected' ? t('kyc.rejected') : t('kyc.pending')}
+                      {verificationStatus.identity === 'approved' ? t('kyc.approved') :
+                        verificationStatus.identity === 'rejected' ? t('kyc.rejected') : t('kyc.pending')}
                     </span>
                   </div>
                 </div>
@@ -163,8 +162,8 @@ export default function KYC() {
                   <div className="flex items-center gap-2">
                     {getStatusIcon(verificationStatus.address)}
                     <span className={`text-sm font-medium ${getStatusColor(verificationStatus.address)}`}>
-                      {verificationStatus.address === 'approved' ? t('kyc.approved') : 
-                       verificationStatus.address === 'rejected' ? t('kyc.rejected') : t('kyc.pending')}
+                      {verificationStatus.address === 'approved' ? t('kyc.approved') :
+                        verificationStatus.address === 'rejected' ? t('kyc.rejected') : t('kyc.pending')}
                     </span>
                   </div>
                 </div>
@@ -180,14 +179,14 @@ export default function KYC() {
                   <div className="flex items-center gap-2">
                     {getStatusIcon(verificationStatus.phone)}
                     <span className={`text-sm font-medium ${getStatusColor(verificationStatus.phone)}`}>
-                      {verificationStatus.phone === 'approved' ? t('kyc.approved') : 
-                       verificationStatus.phone === 'rejected' ? t('kyc.rejected') : t('kyc.pending')}
+                      {verificationStatus.phone === 'approved' ? t('kyc.approved') :
+                        verificationStatus.phone === 'rejected' ? t('kyc.rejected') : t('kyc.pending')}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {verificationStatus.overall === 'approved' && (
+              {overallStatus === 'approved' && (
                 <div className="mt-6 p-4 bg-green-500/20 border border-green-500/30 rounded-xl">
                   <div className="flex items-center gap-3">
                     <CheckCircle className="w-6 h-6 text-green-400" />
@@ -199,7 +198,7 @@ export default function KYC() {
                 </div>
               )}
 
-              {verificationStatus.overall === 'pending' && (
+              {overallStatus === 'pending' && (
                 <div className="mt-6 p-4 bg-yellow-500/20 border border-yellow-500/30 rounded-xl">
                   <div className="flex items-center gap-3">
                     <AlertTriangle className="w-6 h-6 text-yellow-400" />
@@ -215,7 +214,7 @@ export default function KYC() {
             {/* Phone Verification */}
             <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
               <h2 className="text-xl font-bold text-white mb-6">{t('kyc.phoneVerification')}</h2>
-              
+
               <div className="space-y-4">
                 <div className="flex items-center gap-3 p-4 bg-black/20 rounded-xl">
                   <PhoneIcon className="w-6 h-6 text-green-400" />
@@ -257,19 +256,19 @@ export default function KYC() {
           {/* Document Upload */}
           <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
             <h2 className="text-xl font-bold text-white mb-6">{t('kyc.uploadDocuments')}</h2>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {documentTypes.map((docType) => {
                 const Icon = docType.icon;
                 const isUploaded = uploadedDocuments.includes(docType.type);
-                
+
                 return (
                   <div key={docType.type} className="border border-white/10 rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-4">
                       <Icon className="w-6 h-6 text-blue-400" />
                       <h3 className="font-semibold text-white mb-2">{docType.name}</h3>
                     </div>
-                    
+
                     <div className="space-y-4">
                       <input
                         type="file"
@@ -283,7 +282,7 @@ export default function KYC() {
                         className="hidden"
                         id={`upload-${docType.type}`}
                       />
-                      
+
                       {isUploaded ? (
                         <div className="flex items-center gap-2 text-green-400">
                           <CheckCircle className="w-5 h-5" />

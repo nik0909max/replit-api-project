@@ -79,7 +79,7 @@ export default function App() {
           <Route path="/stability-integration" element={<ProtectedRoute><StabilityIntegrationPage /></ProtectedRoute>} />
           
           <Route path="/admin" element={<ProtectedAdminRoute><Admin /></ProtectedAdminRoute>} />
-          <Route path="/admin/clients/import" element={<ProtectedRoute roles={['admin']}><ClientImport /></ProtectedRoute>} />
+          <Route path="/admin/clients/import" element={<ProtectedAdminRoute><ClientImport /></ProtectedAdminRoute>} />
           <Route path="/test-admin" element={<ProtectedRoute roles={['admin']}><TestAdmin /></ProtectedRoute>} />
           <Route path="/stock-management" element={<ProtectedRoute roles={['admin']}><StockManagement /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute roles={['admin']}><Settings /></ProtectedRoute>} />

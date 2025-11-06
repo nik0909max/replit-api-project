@@ -1,5 +1,5 @@
 // Final comprehensive API test with correct endpoints and payloads
-const BASE_URL = 'http://127.0.0.1:5000';
+const BASE_URL = 'http://127.0.0.1:5173';
 
 type TestResult = { name: string; status: 'PASS' | 'FAIL'; details: string };
 const results: TestResult[] = [];

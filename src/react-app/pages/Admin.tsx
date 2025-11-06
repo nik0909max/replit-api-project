@@ -9,6 +9,8 @@ import * as Icons from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import Layout from '../components/Layout';
 import CompanyManagement from '../components/CompanyManagement';
+import AdminAuthDebugPanel from '../components/AdminAuthDebugPanel';
+import { useDevAdmin } from '../components/DevAdminProvider';
 import StockManagement from '../components/StockManagement';
 import DigitalAssetsManagement from '../components/DigitalAssetsManagement';
 import InvestorManagement from '../components/InvestorManagement';
@@ -62,6 +64,7 @@ interface SystemStats {
 export default function Admin() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const { isDevelopment } = useDevAdmin();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<AdminUser[]>([]);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
@@ -247,6 +250,9 @@ export default function Admin() {
   return (
     <Layout>
       <div className="space-y-6">
+        {/* Dev-only auth debug banner */}
+        {isDevelopment && <AdminAuthDebugPanel />}
+
         {/* Admin Header */}
         <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
           <div className="flex items-center gap-3 mb-4">

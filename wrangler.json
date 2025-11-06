@@ -1,27 +1,31 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "019990d5-fc06-7e5d-a946-7b74d13fa266",
-  "main": "./src/worker/index.ts",
-  "compatibility_date": "2025-06-17",
-  "compatibility_flags": ["nodejs_compat"],
-  "observability": {
-    "enabled": true
-  },
-  "upload_source_maps": true,
-  "assets": {
-    "not_found_handling": "single-page-application"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "019990d5-fc06-7e5d-a946-7b74d13fa266",
-      "database_id": "019990d5-fc06-7e5d-a946-7b74d13fa266"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "R2_BUCKET",
-      "bucket_name": "019990d5-fc06-7e5d-a946-7b74d13fa266"
-    }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "019990d5-fc06-7e5d-a946-7b74d13fa266",
+	"main": "./src/worker/index.ts",
+	"compatibility_date": "2025-06-17",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	"assets": {
+		"directory": "dist/client",
+		"not_found_handling": "single-page-application"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "DB",
+			"database_id": "0d235da5-5c32-4355-8acd-c0781f6ce4bd",
+			"remote": true
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "R2_BUCKET",
+			"bucket_name": "019990d5-fc06-7e5d-a946-7b74d13fa266"
+		}
+	]
 }

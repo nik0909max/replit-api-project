@@ -13,6 +13,36 @@ export interface Env {
 
 const adminRouter = new Hono<{ Bindings: Env }>();
 
+async function ensureClientAnalyticsColumns(db: D1Database): Promise<void> {
+  try {
+    const pragma = await db.prepare("PRAGMA table_info(client_analytics)").all();
+    const columns = new Set(
+      (pragma.results || []).map((row: unknown) => (row as { name: string }).name),
+    );
+
+    const addColumnIfMissing = async (columnName: string, definition: string) => {
+      if (!columns.has(columnName)) {
+        await db.prepare(`ALTER TABLE client_analytics ADD COLUMN ${columnName} ${definition}`).run();
+        columns.add(columnName);
+      }
+    };
+
+    await addColumnIfMissing("total_deposits", "REAL DEFAULT 0");
+    await addColumnIfMissing("total_withdrawals", "REAL DEFAULT 0");
+    await addColumnIfMissing("total_trades", "INTEGER DEFAULT 0");
+    await addColumnIfMissing("avg_trade_size", "REAL DEFAULT 0");
+    await addColumnIfMissing("portfolio_value", "REAL DEFAULT 0");
+    await addColumnIfMissing("profit_loss", "REAL DEFAULT 0");
+    await addColumnIfMissing("activity_score", "INTEGER DEFAULT 0");
+    await addColumnIfMissing("engagement_score", "INTEGER DEFAULT 0");
+    await addColumnIfMissing("retention_score", "INTEGER DEFAULT 0");
+    await addColumnIfMissing("overall_potential_score", "INTEGER DEFAULT 50");
+    await addColumnIfMissing("last_calculated_at", "TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
+  } catch (error) {
+    console.error('Error ensuring client_analytics extended schema from admin router:', error);
+  }
+}
+
 // Mock data for development
 const mockUsers = [
   {
@@ -168,11 +198,14 @@ adminRouter.get('/health', (c) => {
 adminRouter.get('/enhanced-users', async (c) => {
   console.log('Admin API request: /api/admin/enhanced-users');
   console.log('Bypassing auth check for development');
-  
+
   try {
+    // Ensure client_analytics has extended analytics columns
+    await ensureClientAnalyticsColumns(c.env.DB);
+
     // Fetch users with analytics data
     const usersResult = await c.env.DB.prepare(`
-      SELECT 
+      SELECT DISTINCT
         p.*,
         a.total_deposits,
         a.total_withdrawals,
@@ -242,7 +275,7 @@ adminRouter.get('/enhanced-users', async (c) => {
 adminRouter.get('/users', async (c) => {
   console.log('Admin API request: /api/admin/users');
   console.log('Bypassing auth check for development');
-  
+
   try {
     const result = await c.env.DB.prepare('SELECT * FROM user_profiles ORDER BY created_at DESC').all();
     const users = (result.results || []).map((user: unknown) => {
@@ -266,22 +299,22 @@ adminRouter.patch('/users/:userId/status', async (c) => {
   const userId = c.req.param('userId');
   console.log('Admin API request: /api/admin/users/' + userId + '/status');
   console.log('Bypassing auth check for development');
-  
+
   try {
     const body = await c.req.json();
     const { status } = body;
-    
+
     console.log(`Updating user ${userId} status to ${status}`);
-    
+
     // Update the user status in the database
     const result = await c.env.DB.prepare(
       'UPDATE user_profiles SET account_status = ?, updated_at = datetime("now") WHERE user_id = ?'
     ).bind(status, userId).run();
-    
+
     if (result.meta?.changes === 0) {
       return c.json({ error: 'User not found' }, 404);
     }
-    
+
     return c.json({ success: true, message: `User ${userId} status updated to ${status}` });
   } catch (error) {
     console.error('Error updating user status:', error);
@@ -557,17 +590,17 @@ adminRouter.get('/companies', (c) => {
 adminRouter.post('/companies', async (c) => {
   console.log('Admin API request: POST /api/admin/companies');
   console.log('Bypassing auth check for development');
-  
+
   const body = await c.req.json();
   console.log('Creating new company with data:', body);
-  
+
   const newCompany = {
     id: Date.now(),
     ...body,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
-  
+
   return c.json({ success: true, company: newCompany });
 });
 
@@ -576,10 +609,10 @@ adminRouter.put('/companies/:id', async (c) => {
   const id = c.req.param('id');
   console.log('Admin API request: PUT /api/admin/companies/' + id);
   console.log('Bypassing auth check for development');
-  
+
   const body = await c.req.json();
   console.log('Updating company', id, 'with data:', body);
-  
+
   return c.json({ success: true, message: `Company ${id} updated successfully` });
 });
 
@@ -588,7 +621,7 @@ adminRouter.delete('/companies/:id', (c) => {
   const id = c.req.param('id');
   console.log('Admin API request: DELETE /api/admin/companies/' + id);
   console.log('Bypassing auth check for development');
-  
+
   return c.json({ success: true, message: `Company ${id} deleted successfully` });
 });
 
@@ -655,10 +688,10 @@ adminRouter.get('/fundraising-campaigns', (c) => {
 adminRouter.get('/scan-low-potential', (c) => {
   console.log('Admin API request: /api/admin/scan-low-potential');
   console.log('Bypassing auth check for development');
-  
+
   // Return users with low potential scores
   const lowPotentialUsers = mockUsers.filter(user => user.risk_score < 40);
-  
+
   return c.json({
     success: true,
     users: lowPotentialUsers,
@@ -670,15 +703,15 @@ adminRouter.get('/scan-low-potential', (c) => {
 adminRouter.post('/bulk-delete-users', async (c) => {
   console.log('Admin API request: POST /api/admin/bulk-delete-users');
   console.log('Bypassing auth check for development');
-  
+
   try {
     const body = await c.req.json();
     const { user_ids } = body;
-    
+
     console.log('Bulk deleting users:', user_ids);
-    
+
     let deleted_count = 0;
-    
+
     // Delete each user and their related records
     for (const userId of user_ids) {
       try {
@@ -688,10 +721,10 @@ adminRouter.post('/bulk-delete-users', async (c) => {
         await c.env.DB.prepare('DELETE FROM client_analytics WHERE user_id = ?').bind(userId).run();
         await c.env.DB.prepare('DELETE FROM kyc_verifications WHERE user_id = ?').bind(userId).run();
         await c.env.DB.prepare('DELETE FROM kyc_documents WHERE user_id = ?').bind(userId).run();
-        
+
         // Delete the user profile
         const result = await c.env.DB.prepare('DELETE FROM user_profiles WHERE user_id = ?').bind(userId).run();
-        
+
         if (result.meta?.changes && result.meta.changes > 0) {
           deleted_count++;
         }
@@ -699,9 +732,9 @@ adminRouter.post('/bulk-delete-users', async (c) => {
         console.error(`Error deleting user ${userId}:`, error);
       }
     }
-    
-    return c.json({ 
-      success: true, 
+
+    return c.json({
+      success: true,
       message: `Successfully deleted ${deleted_count} users`,
       deleted_count
     });
@@ -716,7 +749,7 @@ adminRouter.delete('/users/:userId', async (c) => {
   const userId = c.req.param('userId');
   console.log('Admin API request: DELETE /api/admin/users/' + userId);
   console.log('Bypassing auth check for development');
-  
+
   try {
     // Delete related records first (to avoid foreign key issues)
     await c.env.DB.prepare('DELETE FROM client_trades WHERE user_id = ?').bind(userId).run();
@@ -724,14 +757,14 @@ adminRouter.delete('/users/:userId', async (c) => {
     await c.env.DB.prepare('DELETE FROM client_analytics WHERE user_id = ?').bind(userId).run();
     await c.env.DB.prepare('DELETE FROM kyc_verifications WHERE user_id = ?').bind(userId).run();
     await c.env.DB.prepare('DELETE FROM kyc_documents WHERE user_id = ?').bind(userId).run();
-    
+
     // Finally delete the user profile
     const result = await c.env.DB.prepare('DELETE FROM user_profiles WHERE user_id = ?').bind(userId).run();
-    
+
     if (result.meta?.changes === 0) {
       return c.json({ error: 'User not found' }, 404);
     }
-    
+
     return c.json({ success: true, message: `User ${userId} deleted successfully` });
   } catch (error) {
     console.error('Error deleting user:', error);
@@ -834,7 +867,7 @@ adminRouter.patch('/compliance-records/:id', async (c) => {
 adminRouter.get('/client-deposits', async (c) => {
   console.log('Admin API request: /api/admin/client-deposits');
   console.log('Bypassing auth check for development');
-  
+
   // Return mock deposits data
   return c.json([
     {
@@ -891,9 +924,9 @@ adminRouter.patch('/client-deposits/:id/process', async (c) => {
   const id = c.req.param('id');
   console.log(`Admin API request: PATCH /api/admin/client-deposits/${id}/process`);
   console.log('Bypassing auth check for development');
-  
+
   const body = await c.req.json();
-  
+
   return c.json({
     success: true,
     message: `Deposit ${id} ${body.status === 'completed' ? 'approved' : 'rejected'} successfully`,
@@ -910,9 +943,9 @@ adminRouter.patch('/client-deposits/:id/process', async (c) => {
 adminRouter.post('/clients', async (c) => {
   console.log('Admin API request: POST /api/admin/clients');
   console.log('Bypassing auth check for development');
-  
+
   const body = await c.req.json();
-  
+
   return c.json({
     success: true,
     message: 'Client created successfully',
@@ -929,9 +962,9 @@ adminRouter.post('/clients', async (c) => {
 adminRouter.post('/create-client', async (c) => {
   console.log('Admin API request: POST /api/admin/create-client');
   console.log('Bypassing auth check for development');
-  
+
   const body = await c.req.json();
-  
+
   return c.json({
     success: true,
     message: 'Client created successfully',
@@ -1042,41 +1075,41 @@ adminRouter.post('/clients/import', async (c) => {
   try {
     console.log('Admin API request: /api/admin/clients/import');
     console.log('Bypassing auth check for development');
-    
+
     // Get the form data
     const formData = await c.req.formData();
     const file = formData.get('file') as File;
-    
+
     if (!file) {
       return c.json({ error: 'No file uploaded' }, 400);
     }
-    
+
     // Validate file type
     const fileName = file.name.toLowerCase();
     if (!fileName.endsWith('.xlsx') && !fileName.endsWith('.xls') && !fileName.endsWith('.csv')) {
       return c.json({ error: 'Invalid file type. Please upload an Excel file (.xlsx, .xls) or CSV file.' }, 400);
     }
-    
+
     // Import xlsx library
     const xlsx = await import('xlsx');
-    
+
     // Read file buffer
     const buffer = await file.arrayBuffer();
     const data = new Uint8Array(buffer);
-    
+
     // Parse Excel file
     const workbook = xlsx.read(data, { type: 'array' });
     const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
     const rows = xlsx.utils.sheet_to_json(firstSheet, { defval: '' });
-    
+
     if (!rows || rows.length === 0) {
       return c.json({ error: 'No data found in the Excel file' }, 400);
     }
-    
+
     // Process import options from form data
     const duplicateHandling = formData.get('duplicateHandling') || 'skip';
     const generatePasswords = formData.get('generatePasswords') !== 'false';
-    
+
     // Column mapping function - maps common variations to standard field names
     const mapColumnName = (colName: string): string => {
       const col = colName.toLowerCase().trim();
@@ -1119,10 +1152,10 @@ adminRouter.post('/clients/import', async (c) => {
         'password': 'password',
         'pass': 'password'
       };
-      
+
       return mappings[col] || col;
     };
-    
+
     // Helper function to generate secure password
     const generatePassword = (): string => {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%^&*';
@@ -1134,14 +1167,14 @@ adminRouter.post('/clients/import', async (c) => {
       }
       return password;
     };
-    
+
     // Helper function to generate random salt
     const generateSalt = (): string => {
       const array = new Uint8Array(16);
       crypto.getRandomValues(array);
       return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
     };
-    
+
     // Helper function to hash password
     const hashPassword = async (password: string, salt: string): Promise<string> => {
       const encoder = new TextEncoder();
@@ -1150,7 +1183,7 @@ adminRouter.post('/clients/import', async (c) => {
       const hashArray = new Uint8Array(hashBuffer);
       return Array.from(hashArray).map(b => b.toString(16).padStart(2, '0')).join('');
     };
-    
+
     // Process each row
     const results = {
       total: rows.length,
@@ -1160,11 +1193,11 @@ adminRouter.post('/clients/import', async (c) => {
       errors: [] as Array<{ row: number; email?: string; error: string }>,
       importedClients: [] as Array<{ email: string; password?: string; name: string }>
     };
-    
+
     for (let i = 0; i < rows.length; i++) {
       const rowData = rows[i] as Record<string, unknown>;
       const rowNumber = i + 2; // Excel rows start at 1, plus header row
-      
+
       try {
         // Map columns to standard field names
         const mappedData: Record<string, unknown> = {};
@@ -1172,7 +1205,7 @@ adminRouter.post('/clients/import', async (c) => {
           const mappedKey = mapColumnName(key);
           mappedData[mappedKey] = value;
         }
-        
+
         // Extract and validate required fields
         const email = String(mappedData.email || '').trim();
         if (!email || !email.includes('@')) {
@@ -1180,12 +1213,12 @@ adminRouter.post('/clients/import', async (c) => {
           results.failed++;
           continue;
         }
-        
+
         // Check for existing user
         const existingUser = await c.env.DB.prepare(
           'SELECT id FROM user_accounts WHERE email = ?'
         ).bind(email).first();
-        
+
         if (existingUser) {
           if (duplicateHandling === 'skip') {
             results.skipped++;
@@ -1201,7 +1234,7 @@ adminRouter.post('/clients/import', async (c) => {
               city: String(mappedData.city || '').trim(),
               postal_code: String(mappedData.postal_code || '').trim()
             };
-            
+
             await c.env.DB.prepare(`
               UPDATE user_profiles 
               SET first_name = ?, last_name = ?, phone = ?, country = ?, 
@@ -1217,7 +1250,7 @@ adminRouter.post('/clients/import', async (c) => {
               updateData.postal_code,
               email
             ).run();
-            
+
             results.successful++;
             results.importedClients.push({
               email,
@@ -1226,7 +1259,7 @@ adminRouter.post('/clients/import', async (c) => {
             continue;
           }
         }
-        
+
         // Extract other fields with defaults
         const userData = {
           email,
@@ -1240,30 +1273,30 @@ adminRouter.post('/clients/import', async (c) => {
           initial_balance: parseFloat(String(mappedData.initial_balance || '0')) || 0,
           password: String(mappedData.password || '').trim()
         };
-        
+
         // Generate password if needed
         let finalPassword = userData.password;
         if (!finalPassword && generatePasswords) {
           finalPassword = generatePassword();
         }
-        
+
         if (!finalPassword) {
           results.errors.push({ row: rowNumber, email, error: 'Password required but not provided' });
           results.failed++;
           continue;
         }
-        
+
         // Create user account
         const userId = `user_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         const salt = generateSalt();
         const passwordHash = await hashPassword(finalPassword, salt);
-        
+
         // Insert into user_accounts
         await c.env.DB.prepare(`
           INSERT INTO user_accounts (id, email, password_hash, password_salt, role, created_at)
           VALUES (?, ?, ?, ?, 'client', datetime('now'))
         `).bind(userId, userData.email, passwordHash, salt).run();
-        
+
         // Insert into user_profiles
         await c.env.DB.prepare(`
           INSERT INTO user_profiles (
@@ -1282,7 +1315,7 @@ adminRouter.post('/clients/import', async (c) => {
           userData.city,
           userData.postal_code
         ).run();
-        
+
         // Create initial balance record if specified
         if (userData.initial_balance > 0) {
           await c.env.DB.prepare(`
@@ -1300,39 +1333,202 @@ adminRouter.post('/clients/import', async (c) => {
             ) VALUES (?, 0, 0, 0, 0, 0, 'USD', datetime('now'), datetime('now'), datetime('now'))
           `).bind(userId).run();
         }
-        
+
         results.successful++;
         results.importedClients.push({
           email: userData.email,
           password: userData.password !== finalPassword ? finalPassword : undefined,
           name: `${userData.first_name} ${userData.last_name}`.trim() || userData.email
         });
-        
+
       } catch (error) {
         console.error(`Error processing row ${rowNumber}:`, error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        results.errors.push({ 
-          row: rowNumber, 
-          email: String(mappedData?.email || ''),
-          error: errorMessage 
+        results.errors.push({
+          row: rowNumber,
+          email: String(rowData.email || rowData.Email || ''),
+          error: errorMessage
         });
         results.failed++;
       }
     }
-    
+
     return c.json({
       success: true,
       message: `Import completed: ${results.successful} successful, ${results.skipped} skipped, ${results.failed} failed`,
       results
     });
-    
+
   } catch (error) {
     console.error('Error in client import:', error);
-    return c.json({ 
-      error: 'Failed to import clients', 
-      details: error instanceof Error ? error.message : 'Unknown error' 
+    return c.json({
+      error: 'Failed to import clients',
+      details: error instanceof Error ? error.message : 'Unknown error'
     }, 500);
   }
+});
+
+// Forex pairs admin endpoint
+adminRouter.get('/forex-pairs', (c) => {
+  console.log('Admin API request: /api/admin/forex-pairs');
+  console.log('Bypassing auth check for development');
+  return c.json([
+    {
+      id: 1,
+      base_currency: 'EUR',
+      quote_currency: 'USD',
+      symbol: 'EUR/USD',
+      name: 'Euro / US Dollar',
+      category: 'major',
+      current_price: 1.0876,
+      day_change: -0.12,
+      day_change_percent: -0.011,
+      volume_24h: 892340000,
+      status: 'active',
+      is_featured: true,
+      leverage_available: 100,
+      swap_long: -2.34,
+      swap_short: 1.87,
+      min_trade_size: 0.01,
+      max_trade_size: 100,
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-22T12:00:00Z'
+    },
+    {
+      id: 2,
+      base_currency: 'GBP',
+      quote_currency: 'USD',
+      symbol: 'GBP/USD',
+      name: 'British Pound / US Dollar',
+      category: 'major',
+      current_price: 1.2687,
+      day_change: 0.24,
+      day_change_percent: 0.019,
+      volume_24h: 765430000,
+      status: 'active',
+      is_featured: true,
+      leverage_available: 100,
+      swap_long: -1.95,
+      swap_short: 1.42,
+      min_trade_size: 0.01,
+      max_trade_size: 100,
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-22T12:00:00Z'
+    },
+    {
+      id: 3,
+      base_currency: 'USD',
+      quote_currency: 'JPY',
+      symbol: 'USD/JPY',
+      name: 'US Dollar / Japanese Yen',
+      category: 'major',
+      current_price: 148.37,
+      day_change: -0.38,
+      day_change_percent: -0.002,
+      volume_24h: 612890000,
+      status: 'active',
+      is_featured: true,
+      leverage_available: 100,
+      swap_long: -0.87,
+      swap_short: 0.65,
+      min_trade_size: 0.01,
+      max_trade_size: 100,
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-22T12:00:00Z'
+    }
+  ]);
+});
+
+// IPOs admin endpoint
+adminRouter.get('/ipos', async (c) => {
+  console.log('Admin API request: /api/admin/ipos');
+  try {
+    const { results } = await c.env.DB.prepare(`
+      SELECT 
+        id,
+        company_name,
+        stock_symbol,
+        ipo_price,
+        shares_offered,
+        listing_date,
+        current_price,
+        market_cap,
+        industry,
+        description,
+        exchange,
+        underwriters,
+        price_range_low,
+        price_range_high,
+        status,
+        is_available_to_clients,
+        minimum_investment,
+        allocation_method,
+        prospectus_url,
+        risk_factors,
+        created_at,
+        updated_at
+      FROM ipo_stocks 
+      ORDER BY created_at DESC
+    `).all();
+    return c.json(results || []);
+  } catch (error) {
+    console.error('Error fetching IPOs:', error);
+    return c.json({ error: 'Failed to fetch IPOs' }, 500);
+  }
+});
+
+// Admin analytics endpoint
+adminRouter.get('/analytics', (c) => {
+  console.log('Admin API request: /api/admin/analytics');
+  console.log('Bypassing auth check for development');
+  const timeframe = c.req.query('timeframe') || '30d';
+
+  // Return the shape expected by SystemAnalytics.tsx
+  return c.json({
+    userMetrics: {
+      totalUsers: 1247,
+      newUsersThisMonth: 89,
+      activeUsers: 892,
+      verifiedUsers: 756,
+      pendingKYC: 34,
+      rejectedKYC: 12
+    },
+    assetMetrics: {
+      totalAssets: 23,
+      activeAssets: 18,
+      totalSupply: 2500000,
+      totalValue: 4750000,
+      avgTokenPrice: 1.9
+    },
+    transactionMetrics: {
+      totalTransactions: 3421,
+      transactionsThisMonth: 287,
+      totalVolume: 8923400,
+      avgTransactionSize: 2608,
+      successRate: 97.8
+    },
+    fundraisingMetrics: {
+      activeCampaigns: 7,
+      totalRaised: 12500000,
+      avgCampaignSize: 1785714,
+      successfulCampaigns: 15,
+      totalInvestors: 456
+    },
+    companyMetrics: {
+      totalCompanies: 156,
+      totalStocks: 234,
+      avgMarketCap: 2500000000,
+      totalStockHolders: 1892
+    },
+    leadMetrics: {
+      totalLeads: 892,
+      newLeads: 67,
+      contactedLeads: 234,
+      qualifiedLeads: 89,
+      conversionRate: 12.4
+    },
+    timeframe
+  });
 });
 
 export default adminRouter;

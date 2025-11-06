@@ -1,13 +1,20 @@
-import React from 'react';
 import { useState, useEffect } from 'react';
 import { Plus, Search, Filter, Coins, TrendingUp, Users, Shield } from 'lucide-react';
 import Layout from '../components/Layout';
 import DigitalAssetCard from '../components/DigitalAssetCard';
 import AssetCreationModal from '../components/AssetCreationModal';
-import InvestorOnboarding from '../components/InvestorOnboarding';
+import InvestorOnboarding, { type InvestorData } from '../components/InvestorOnboarding';
 import { useDigitalAssets } from '../hooks/useDigitalAssets';
 import { useInvestor } from '../hooks/useInvestor';
 import { useAuth } from '../hooks/useMochaAuth';
+
+interface UserProfile {
+  role: string;
+}
+
+interface AssetData {
+  [key: string]: unknown;
+}
 
 export default function DigitalAssets() {
   const { user } = useAuth();
@@ -18,7 +25,7 @@ export default function DigitalAssets() {
   const [filterStatus, setFilterStatus] = useState('all');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
-  const [userProfile, setUserProfile] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   // Fetch user profile to check permissions
   useEffect(() => {
@@ -40,19 +47,19 @@ export default function DigitalAssets() {
   }, [user]);
 
   // Check if user can create assets (admin/support or specific email)
-  const canCreateAssets = user?.email === 'treuhand@stability-power-banking.com' || 
+  const canCreateAssets = user?.email === 'treuhand@stability-power-banking.com' ||
     (userProfile && ['admin', 'support'].includes(userProfile.role));
 
   const filteredAssets = assets.filter(asset => {
     const matchesSearch = asset.asset_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         asset.asset_symbol.toLowerCase().includes(searchTerm.toLowerCase());
+      asset.asset_symbol.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesType = filterType === 'all' || asset.asset_type === filterType;
     const matchesStatus = filterStatus === 'all' || asset.status === filterStatus;
-    
+
     return matchesSearch && matchesType && matchesStatus;
   });
 
-  const handleCreateAsset = async (assetData: any) => {
+  const handleCreateAsset = async (assetData: AssetData) => {
     const success = await createAsset(assetData);
     if (success) {
       setIsCreateModalOpen(false);
@@ -64,7 +71,7 @@ export default function DigitalAssets() {
       setIsOnboardingOpen(true);
       return;
     }
-    
+
     // For now, open a simple investment modal
     const asset = assets.find(a => a.id === assetId);
     if (asset) {
@@ -75,8 +82,11 @@ export default function DigitalAssets() {
     }
   };
 
-  const handleOnboardingComplete = async (investorData: any) => {
-    const success = await createOrUpdateProfile(investorData);
+  const handleOnboardingComplete = async (investorData: InvestorData) => {
+    const success = await createOrUpdateProfile({
+      ...investorData,
+      investment_limit: investorData.investment_limit ?? undefined
+    });
     if (success) {
       setIsOnboardingOpen(false);
     }
@@ -99,7 +109,7 @@ export default function DigitalAssets() {
                 </p>
               </div>
             </div>
-            
+
             {canCreateAssets && (
               <button
                 onClick={() => setIsCreateModalOpen(true)}

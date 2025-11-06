@@ -6,7 +6,7 @@ import LanguageSelector from '../components/LanguageSelector';
 export default function ResetPassword() {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  
+
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -20,11 +20,7 @@ export default function ResetPassword() {
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
 
-  useEffect(() => {
-    verifyToken();
-  }, [token]);
-
-  const verifyToken = async () => {
+  const verifyToken = React.useCallback(async () => {
     if (!token) {
       setError('Invalid reset link');
       setIsVerifyingToken(false);
@@ -34,7 +30,7 @@ export default function ResetPassword() {
     try {
       const response = await fetch(`/api/auth/verify-reset-token/${token}`);
       const data = await response.json();
-      
+
       if (response.ok && data.valid) {
         setTokenValid(true);
       } else {
@@ -46,7 +42,11 @@ export default function ResetPassword() {
     } finally {
       setIsVerifyingToken(false);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    verifyToken();
+  }, [verifyToken, token]);
 
   const validatePassword = (value: string): boolean => {
     if (!value) {
@@ -117,9 +117,9 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     setTouched({ password: true, confirmPassword: true });
-    
+
     const isPasswordValid = validatePassword(password);
     const isConfirmPasswordValid = validateConfirmPassword(confirmPassword);
 
@@ -131,7 +131,7 @@ export default function ResetPassword() {
     try {
       setIsLoading(true);
       setError('');
-      
+
       const response = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: {
@@ -140,9 +140,9 @@ export default function ResetPassword() {
         credentials: 'include', // Include cookies for session
         body: JSON.stringify({ token, password }),
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok && data.success) {
         setSuccessMessage('Your password has been reset successfully!');
         setTimeout(() => {
@@ -207,7 +207,7 @@ export default function ResetPassword() {
             backdropFilter: 'blur(20px)'
           }}>
             <div className="absolute inset-0 bg-gradient-to-br from-yellow-400/5 to-transparent pointer-events-none" />
-            
+
             <div className="relative p-10">
               <div className="flex items-center justify-between mb-8">
                 <div>
@@ -260,11 +260,10 @@ export default function ResetPassword() {
                         onChange={handlePasswordChange}
                         onBlur={handlePasswordBlur}
                         disabled={isLoading}
-                        className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                          passwordError && touched.password 
-                            ? 'border-red-400 focus:ring-red-400/50' 
-                            : 'border-white/10 focus:ring-yellow-400/50'
-                        } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50 pr-12`}
+                        className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${passwordError && touched.password
+                          ? 'border-red-400 focus:ring-red-400/50'
+                          : 'border-white/10 focus:ring-yellow-400/50'
+                          } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50 pr-12`}
                         placeholder="Enter new password"
                         aria-required="true"
                         aria-invalid={!!passwordError && touched.password}
@@ -307,11 +306,10 @@ export default function ResetPassword() {
                         onChange={handleConfirmPasswordChange}
                         onBlur={handleConfirmPasswordBlur}
                         disabled={isLoading}
-                        className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                          confirmPasswordError && touched.confirmPassword 
-                            ? 'border-red-400 focus:ring-red-400/50' 
-                            : 'border-white/10 focus:ring-yellow-400/50'
-                        } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50 pr-12`}
+                        className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${confirmPasswordError && touched.confirmPassword
+                          ? 'border-red-400 focus:ring-red-400/50'
+                          : 'border-white/10 focus:ring-yellow-400/50'
+                          } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50 pr-12`}
                         placeholder="Re-enter new password"
                         aria-required="true"
                         aria-invalid={!!confirmPasswordError && touched.confirmPassword}

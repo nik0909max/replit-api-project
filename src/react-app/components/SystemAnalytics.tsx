@@ -162,16 +162,23 @@ export default function SystemAnalytics() {
     );
   }
 
-  if (!analytics) {
-    return (
-      <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
-        <div className="text-center py-12">
-          <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-white mb-2">Analytics Unavailable</h3>
-          <p className="text-slate-400">Unable to load system analytics at this time.</p>
+  // Defensive check: ensure analytics object has the expected structure before rendering
+  if (!analytics || !analytics.userMetrics) {
+    // If analytics exists but is malformed, fallback to mock data
+    if (analytics) {
+      console.warn('Analytics data malformed, using mock data as fallback');
+      setAnalytics(getMockAnalytics());
+    } else {
+      return (
+        <div className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-6 border border-white/10">
+          <div className="text-center py-12">
+            <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">Analytics Unavailable</h3>
+            <p className="text-slate-400">Unable to load system analytics at this time.</p>
+          </div>
         </div>
-      </div>
-    );
+      );
+    }
   }
 
   return (

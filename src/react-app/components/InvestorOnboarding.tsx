@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type React from 'react';
 import { Users, CheckCircle, FileText, Shield, DollarSign, AlertTriangle, UserCheck } from 'lucide-react';
 
-type InvestorType = 'retail' | 'accredited';
-type RiskTolerance = 'low' | 'medium' | 'high';
+type InvestorType = 'retail' | 'accredited' | 'institutional' | 'qualified';
+type RiskTolerance = 'conservative' | 'medium' | 'aggressive';
 
 type InvestmentExperience = 'beginner' | 'intermediate' | 'advanced';
 
@@ -23,7 +23,7 @@ interface InvestorFormData {
   marketing_consent: boolean;
 }
 
-interface InvestorData {
+export interface InvestorData {
   investor_type: InvestorType;
   accredited_status: boolean;
   investment_limit: number | null;
@@ -51,22 +51,22 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
     // Investor Type
     investor_type: 'retail',
     accredited_status: false,
-    
+
     // Investment Profile
     investment_limit: '',
     risk_tolerance: 'medium',
     investment_preferences: '',
-    
+
     // Financial Information
     annual_income: '',
     net_worth: '',
     investment_experience: 'intermediate',
-    
+
     // Compliance
     tax_jurisdiction: 'United States',
     politically_exposed: false,
     sanctions_check: false,
-    
+
     // Preferences
     communication_preferences: ['email'],
     marketing_consent: false
@@ -76,14 +76,14 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
-    
+
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
       setFormData(prev => ({ ...prev, [name]: checked }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value }));
     }
-    
+
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
@@ -92,14 +92,14 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
 
   const validateStep = (stepNumber: number) => {
     const newErrors: Record<string, string> = {};
-    
+
     switch (stepNumber) {
       case 2:
         if (!formData.annual_income) newErrors.annual_income = 'Annual income is required';
         if (!formData.net_worth) newErrors.net_worth = 'Net worth is required';
         break;
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -116,7 +116,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (validateStep(step)) {
       const investorData = {
         ...formData,
@@ -125,7 +125,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
         net_worth: parseFloat(formData.net_worth),
         portfolio_value: 0
       };
-      
+
       onComplete(investorData);
     }
   };
@@ -166,25 +166,22 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
               const Icon = stepInfo.icon;
               const isActive = step === stepInfo.number;
               const isCompleted = step > stepInfo.number;
-              
+
               return (
                 <div key={stepInfo.number} className="flex items-center">
-                  <div className={`flex items-center gap-3 ${
-                    isActive ? 'text-blue-400' : isCompleted ? 'text-green-400' : 'text-slate-400'
-                  }`}>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      isActive ? 'bg-blue-500/20 border-2 border-blue-500' :
-                      isCompleted ? 'bg-green-500/20 border-2 border-green-500' :
-                      'bg-slate-700 border border-slate-600'
+                  <div className={`flex items-center gap-3 ${isActive ? 'text-blue-400' : isCompleted ? 'text-green-400' : 'text-slate-400'
                     }`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isActive ? 'bg-blue-500/20 border-2 border-blue-500' :
+                      isCompleted ? 'bg-green-500/20 border-2 border-green-500' :
+                        'bg-slate-700 border border-slate-600'
+                      }`}>
                       {isCompleted ? <CheckCircle className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
                     </div>
                     <span className="font-medium text-sm hidden lg:inline">{stepInfo.title}</span>
                   </div>
                   {index < steps.length - 1 && (
-                    <div className={`w-12 h-px mx-4 ${
-                      step > stepInfo.number ? 'bg-green-500' : 'bg-slate-600'
-                    }`} />
+                    <div className={`w-12 h-px mx-4 ${step > stepInfo.number ? 'bg-green-500' : 'bg-slate-600'
+                      }`} />
                   )}
                 </div>
               );
@@ -197,15 +194,14 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
           {step === 1 && (
             <div className="space-y-6">
               <h3 className="text-lg font-semibold text-white mb-4">Investor Classification</h3>
-              
+
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-3">
                   Investor Type
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.investor_type === 'retail' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.investor_type === 'retail' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="investor_type"
@@ -219,10 +215,9 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                       <div className="text-sm text-slate-400">Individual investor with standard investment limits</div>
                     </div>
                   </label>
-                  
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.investor_type === 'accredited' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.investor_type === 'accredited' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="investor_type"
@@ -236,10 +231,9 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                       <div className="text-sm text-slate-400">High-net-worth individual with expanded access</div>
                     </div>
                   </label>
-                  
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.investor_type === 'institutional' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.investor_type === 'institutional' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="investor_type"
@@ -253,10 +247,9 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                       <div className="text-sm text-slate-400">Corporate entity or fund with bulk investment capacity</div>
                     </div>
                   </label>
-                  
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.investor_type === 'qualified' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.investor_type === 'qualified' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="investor_type"
@@ -280,7 +273,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                     <span className="text-green-400 font-medium">Enhanced Access</span>
                   </div>
                   <p className="text-slate-300 text-sm">
-                    As an accredited/qualified investor, you'll have access to exclusive offerings, higher investment 
+                    As an accredited/qualified investor, you'll have access to exclusive offerings, higher investment
                     limits, and premium investment opportunities not available to retail investors.
                   </p>
                 </div>
@@ -291,7 +284,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
           {step === 2 && (
             <div className="space-y-6">
               <h3 className="text-lg font-semibold text-white mb-4">Financial Profile</h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
@@ -301,9 +294,8 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                     name="annual_income"
                     value={formData.annual_income}
                     onChange={handleInputChange}
-                    className={`w-full bg-slate-800 border rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${
-                      errors.annual_income ? 'border-red-500' : 'border-slate-700'
-                    }`}
+                    className={`w-full bg-slate-800 border rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${errors.annual_income ? 'border-red-500' : 'border-slate-700'
+                      }`}
                   >
                     <option value="">Select income range</option>
                     <option value="50000">Under $50,000</option>
@@ -317,7 +309,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                     <p className="text-red-400 text-sm mt-1">{errors.annual_income}</p>
                   )}
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
                     Net Worth (USD) *
@@ -326,9 +318,8 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                     name="net_worth"
                     value={formData.net_worth}
                     onChange={handleInputChange}
-                    className={`w-full bg-slate-800 border rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${
-                      errors.net_worth ? 'border-red-500' : 'border-slate-700'
-                    }`}
+                    className={`w-full bg-slate-800 border rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${errors.net_worth ? 'border-red-500' : 'border-slate-700'
+                      }`}
                   >
                     <option value="">Select net worth range</option>
                     <option value="100000">Under $100,000</option>
@@ -361,7 +352,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                     <option value="expert">Expert (10+ years)</option>
                   </select>
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
                     Investment Limit (USD)
@@ -383,15 +374,14 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
           {step === 3 && (
             <div className="space-y-6">
               <h3 className="text-lg font-semibold text-white mb-4">Risk Profile & Preferences</h3>
-              
+
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-3">
                   Risk Tolerance
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.risk_tolerance === 'conservative' ? 'border-green-500 bg-green-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.risk_tolerance === 'conservative' ? 'border-green-500 bg-green-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="risk_tolerance"
@@ -405,10 +395,9 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                       <div className="text-sm text-slate-400">Low risk, stable returns</div>
                     </div>
                   </label>
-                  
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.risk_tolerance === 'medium' ? 'border-yellow-500 bg-yellow-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.risk_tolerance === 'medium' ? 'border-yellow-500 bg-yellow-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="risk_tolerance"
@@ -422,10 +411,9 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
                       <div className="text-sm text-slate-400">Balanced risk/reward</div>
                     </div>
                   </label>
-                  
-                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${
-                    formData.risk_tolerance === 'aggressive' ? 'border-red-500 bg-red-500/10' : 'border-slate-600 hover:border-slate-500'
-                  }`}>
+
+                  <label className={`flex items-center p-4 border rounded-lg cursor-pointer transition-all ${formData.risk_tolerance === 'aggressive' ? 'border-red-500 bg-red-500/10' : 'border-slate-600 hover:border-slate-500'
+                    }`}>
                     <input
                       type="radio"
                       name="risk_tolerance"
@@ -461,7 +449,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
           {step === 4 && (
             <div className="space-y-6">
               <h3 className="text-lg font-semibold text-white mb-4">Compliance & Legal</h3>
-              
+
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Tax Jurisdiction
@@ -545,7 +533,7 @@ export default function InvestorOnboarding({ onComplete, onClose }: InvestorOnbo
             >
               {step === 1 ? 'Cancel' : 'Previous'}
             </button>
-            
+
             {step < steps.length ? (
               <button
                 type="button"

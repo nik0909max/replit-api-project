@@ -18,7 +18,8 @@ interface DevAdminProviderProps {
 
 export default function DevAdminProvider({ children }: DevAdminProviderProps) {
   const isDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  const isDevAdmin = isDevelopment; // In development, always grant admin access
+  // Disable automatic admin bypass so real roles are always honored
+  const isDevAdmin = false;
 
   React.useEffect(() => {
     if (isDevAdmin) {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Building2, Search, Plus, ExternalLink, Users, DollarSign, Calendar, Globe } from 'lucide-react';
 import Layout from '@/react-app/components/Layout';
 
@@ -32,13 +32,35 @@ export default function Companies() {
   const [industryFilter, setIndustryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  const filterCompanies = useCallback(() => {
+    let filtered = [...companies];
+
+    if (searchTerm) {
+      filtered = filtered.filter(company =>
+        company.company_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        company.company_symbol.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        company.industry.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (industryFilter !== 'all') {
+      filtered = filtered.filter(company => company.industry === industryFilter);
+    }
+
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(company => company.status === statusFilter);
+    }
+
+    setFilteredCompanies(filtered);
+  }, [companies, searchTerm, industryFilter, statusFilter]);
+
   useEffect(() => {
     fetchCompanies();
   }, []);
 
   useEffect(() => {
     filterCompanies();
-  }, [companies, searchTerm, industryFilter, statusFilter]);
+  }, [filterCompanies]);
 
   const fetchCompanies = async () => {
     try {
@@ -50,7 +72,7 @@ export default function Companies() {
       const data = await response.json();
       setCompanies(data);
       setError(null);
-    } catch (err) {
+    } catch {
       // Mock data for when API is not available
       const mockCompanies: Company[] = [
         {
@@ -121,27 +143,7 @@ export default function Companies() {
     }
   };
 
-  const filterCompanies = () => {
-    let filtered = [...companies];
 
-    if (searchTerm) {
-      filtered = filtered.filter(company => 
-        company.company_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        company.company_symbol.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        company.industry.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (industryFilter !== 'all') {
-      filtered = filtered.filter(company => company.industry === industryFilter);
-    }
-
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(company => company.status === statusFilter);
-    }
-
-    setFilteredCompanies(filtered);
-  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -165,9 +167,9 @@ export default function Companies() {
       inactive: 'bg-red-500/20 text-red-400 border-red-500/30',
       pending: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
     };
-    
+
     const styleClass = styles[status as keyof typeof styles] || styles.active;
-    
+
     return (
       <span className={`px-2 py-1 text-xs font-medium rounded-full border ${styleClass}`}>
         {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -297,7 +299,7 @@ export default function Companies() {
                       <Building2 className="w-4 h-4 text-slate-400" />
                       <span>{company.industry}</span>
                     </div>
-                    
+
                     <div className="flex items-center gap-2 text-sm text-slate-300">
                       <Globe className="w-4 h-4 text-slate-400" />
                       <span>{company.headquarters}</span>

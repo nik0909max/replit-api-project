@@ -21,7 +21,7 @@ const forexSchema = z.object({
 const forexRoutes = new Hono<{ Bindings: Environment }>();
 
 // Get all forex pairs (admin)
-forexRoutes.get('/admin/forex-pairs', async (c) => {
+forexRoutes.get('/', async (c) => {
   try {
     const stmt = c.env.DB.prepare(`
       SELECT * FROM forex_pairs 
@@ -36,7 +36,7 @@ forexRoutes.get('/admin/forex-pairs', async (c) => {
 });
 
 // Get forex pairs for clients (only active and not hidden)
-forexRoutes.get('/forex-pairs', async (c) => {
+forexRoutes.get('/active', async (c) => {
   try {
     const stmt = c.env.DB.prepare(`
       SELECT * FROM forex_pairs 
@@ -52,7 +52,7 @@ forexRoutes.get('/forex-pairs', async (c) => {
 });
 
 // Create forex pair (admin)
-forexRoutes.post('/admin/forex-pairs', async (c) => {
+forexRoutes.post('/', async (c) => {
   try {
     const body = await c.req.json();
     const validatedData = forexSchema.parse(body);
@@ -89,7 +89,7 @@ forexRoutes.post('/admin/forex-pairs', async (c) => {
 });
 
 // Update forex pair (admin)
-forexRoutes.put('/admin/forex-pairs/:id', async (c) => {
+forexRoutes.put('/:id', async (c) => {
   try {
     const id = c.req.param('id');
     const body = await c.req.json();
@@ -132,7 +132,7 @@ forexRoutes.put('/admin/forex-pairs/:id', async (c) => {
 });
 
 // Delete forex pair (admin)
-forexRoutes.delete('/admin/forex-pairs/:id', async (c) => {
+forexRoutes.delete('/:id', async (c) => {
   try {
     const id = c.req.param('id');
     

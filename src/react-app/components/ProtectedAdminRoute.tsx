@@ -16,103 +16,47 @@ export default function ProtectedAdminRoute({ children }: ProtectedAdminRoutePro
   const [isLoading, setIsLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
 
-  useEffect(() => {
-    // Always check actual user authentication and role
-    fetchUserProfile();
-  }, [isDevAdmin, isDevelopment]);
+  // Dev admin bypass for local development: always allow admin views
+  if (isDevelopment && isDevAdmin) {
+    return <>{children}</>;
+  }
 
-  const fetchUserProfile = async () => {
-    try {
-      setIsLoading(true);
-      
-      // First check localStorage for user data
-      const storedUser = localStorage.getItem('auth_user');
-      const storedToken = localStorage.getItem('auth_token');
-      
-      if (storedUser && storedToken) {
-        try {
-          const userData = JSON.parse(storedUser);
-          const tokenData = JSON.parse(storedToken);
-          
-          // Check if token is still valid
-          if (tokenData.expires_at && tokenData.expires_at > Date.now()) {
-            // User is authenticated via localStorage
-            const isAdmin = userData.role === 'admin';
-            setUserProfile({ role: userData.role || 'client' });
-            setHasAccess(isAdmin);
-            
-            // Still try to validate with server but don't redirect if it fails
-            fetch('/api/auth/me', { credentials: 'include' })
-              .then(response => {
-                if (response.ok) {
-                  return response.json();
-                }
-                // If server validation fails but we have valid localStorage, keep the user logged in
-                console.log('Server validation failed but localStorage is valid');
-                return null;
-              })
-              .then(serverData => {
-                if (serverData) {
-                  // Update with server data if available
-                  const isAdmin = serverData.role === 'admin';
-                  setUserProfile({ role: serverData.role || 'client' });
-                  setHasAccess(isAdmin);
-                  
-                  // Update localStorage with fresh data
-                  localStorage.setItem('auth_user', JSON.stringify(serverData));
-                }
-              })
-              .catch(err => {
-                console.warn('Failed to validate with server, using localStorage:', err);
-                // Keep using localStorage data
-              });
-            
-            setIsLoading(false);
-            return;
-          }
-        } catch (e) {
-          console.warn('Failed to parse localStorage auth data:', e);
+  useEffect(() => {
+    // Always check actual user authentication and role against the backend
+    const fetchUserProfile = async () => {
+      try {
+        setIsLoading(true);
+
+        const response = await fetch('/api/auth/me', { credentials: 'include' });
+        if (response.ok) {
+          const userData = await response.json();
+          const isAdmin = userData.role === 'admin';
+
+          setUserProfile({ role: (userData.role as UserProfile['role']) || 'client' });
+          setHasAccess(isAdmin);
+
+          // Keep localStorage in sync but never trust it over the server
+          localStorage.setItem('auth_user', JSON.stringify(userData));
+        } else {
+          // Not authenticated or not admin
+          setUserProfile({ role: 'client' });
+          setHasAccess(false);
+
+          // Clear any stale local auth data that might incorrectly show admin role
+          localStorage.removeItem('auth_user');
+          localStorage.removeItem('auth_token');
         }
-      }
-      
-      // If no valid localStorage, try server
-      const response = await fetch('/api/auth/me', { credentials: 'include' });
-      if (response.ok) {
-        const userData = await response.json();
-        const isAdmin = userData.role === 'admin';
-        setUserProfile({ role: userData.role || 'client' });
-        setHasAccess(isAdmin);
-        
-        // Store in localStorage for next time
-        localStorage.setItem('auth_user', JSON.stringify(userData));
-      } else {
+      } catch (error) {
+        console.error('Error fetching user profile:', error);
         setUserProfile({ role: 'client' });
         setHasAccess(false);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error('Error fetching user profile:', error);
-      
-      // Even if server fails, check localStorage
-      try {
-        const storedUser = localStorage.getItem('auth_user');
-        if (storedUser) {
-          const userData = JSON.parse(storedUser);
-          const isAdmin = userData.role === 'admin';
-          setUserProfile({ role: userData.role || 'client' });
-          setHasAccess(isAdmin);
-          setIsLoading(false);
-          return;
-        }
-      } catch (e) {
-        console.warn('Failed to use localStorage fallback:', e);
-      }
-      
-      setUserProfile({ role: 'client' });
-      setHasAccess(false);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
+
+    fetchUserProfile();
+  }, []);
 
   if (isLoading) {
     return (

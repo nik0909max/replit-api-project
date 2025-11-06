@@ -133,4 +133,6 @@ dist
 .breakpoints
 
 # Local development certificates (generate with mkcert)
-certs/
+certs/attached_assets/*.zip
+.config/
+*.zip

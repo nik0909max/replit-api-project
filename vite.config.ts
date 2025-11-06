@@ -8,8 +8,20 @@ export default defineConfig({
   plugins: [react(), cloudflare()],
   server: {
     host: true,
-    port: 5000,
+    port: 5173,
     allowedHosts: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
+    },
+    hmr: {
+      port: 5174,
+      clientPort: 5174,
+    },
     https:
       process.env.HTTPS === "true"
         ? {

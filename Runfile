@@ -1,0 +1,58 @@
+# Install dependencies
+install:
+  npm install
+
+# Start development server (frontend + worker)
+dev:
+  npm run dev
+
+# Build for production
+build:
+  npm run build
+
+# Typecheck and build
+check:
+  npm run check
+
+# Lint the project
+lint:
+  npm run lint
+
+# Deploy to Cloudflare
+deploy:
+  npm run deploy
+
+# Start local worker development (backend focus)
+start:
+  npm run start
+
+# Populate local database with test data
+populate:
+  npm run populate
+
+# Run API tests
+test-api:
+  node scripts/test-api.ts
+
+# Apply migrations to local D1 database
+migrate-local:
+  npx wrangler d1 migrations apply 019990d5-fc06-7e5d-a946-7b74d13fa266 --local
+
+# Apply migrations to remote D1 database (Production)
+migrate-prod:
+  npx wrangler d1 migrations apply 019990d5-fc06-7e5d-a946-7b74d13fa266 --remote
+
+# Show help
+help:
+  @echo "Available commands:"
+  @echo "  install        - Install dependencies"
+  @echo "  dev            - Start development server"
+  @echo "  build          - Build for production"
+  @echo "  check          - Typecheck and build"
+  @echo "  lint           - Lint the project"
+  @echo "  deploy         - Deploy to Cloudflare"
+  @echo "  start          - Start local worker development"
+  @echo "  populate       - Populate local database with test data"
+  @echo "  test-api       - Run API tests"
+  @echo "  migrate-local  - Apply migrations to local D1 database"
+  @echo "  migrate-prod   - Apply migrations to remote D1 database"

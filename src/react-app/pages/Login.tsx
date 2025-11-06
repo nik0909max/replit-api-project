@@ -8,7 +8,7 @@ import TwoFactorVerification from '../components/TwoFactorVerification';
 
 export default function Login() {
   const { user } = useAuth();
-  const { } = useLanguage();
+  useLanguage();
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -97,9 +97,9 @@ export default function Login() {
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     setTouched({ email: true, password: true });
-    
+
     const isEmailValid = validateEmail(email);
     const isPasswordValid = validatePassword(password);
 
@@ -111,7 +111,7 @@ export default function Login() {
     try {
       setIsLoading(true);
       setError('');
-      
+
       // Login via API
       const response = await fetch('/api/auth/login', {
         method: 'POST',
@@ -121,9 +121,9 @@ export default function Login() {
         credentials: 'include', // Important for cookies to work
         body: JSON.stringify({ email, password }),
       });
-      
+
       const data = await response.json();
-      
+
       if (response.ok) {
         // Check if 2FA is required
         if (data.requires2FA) {
@@ -132,14 +132,14 @@ export default function Login() {
           setIsLoading(false);
           return;
         }
-        
+
         if (data.success) {
           if (rememberMe) {
             localStorage.setItem('rememberedEmail', email);
           } else {
             localStorage.removeItem('rememberedEmail');
           }
-          
+
           // Route based on user role
           if (data.user && data.user.role === 'admin') {
             window.location.href = '/admin';
@@ -183,7 +183,7 @@ export default function Login() {
             backdropFilter: 'blur(20px)'
           }}>
             <div className="absolute inset-0 bg-gradient-to-br from-yellow-400/5 to-transparent pointer-events-none" />
-            
+
             <div className="relative p-10">
               <div className="flex items-center justify-between mb-8">
                 <div>
@@ -234,11 +234,10 @@ export default function Login() {
                     onChange={handleEmailChange}
                     onBlur={handleEmailBlur}
                     disabled={isLoading}
-                    className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${
-                      emailError && touched.email 
-                        ? 'border-red-400 focus:ring-red-400/50' 
+                    className={`w-full px-4 py-3 rounded-xl bg-white/5 border ${emailError && touched.email
+                        ? 'border-red-400 focus:ring-red-400/50'
                         : 'border-white/10 focus:ring-yellow-400/50'
-                    } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50`}
+                      } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50`}
                     placeholder="your.email@example.com"
                     aria-required="true"
                     aria-invalid={!!emailError && touched.email}
@@ -274,11 +273,10 @@ export default function Login() {
                       onChange={handlePasswordChange}
                       onBlur={handlePasswordBlur}
                       disabled={isLoading}
-                      className={`w-full px-4 py-3 pr-12 rounded-xl bg-white/5 border ${
-                        passwordError && touched.password 
-                          ? 'border-red-400 focus:ring-red-400/50' 
+                      className={`w-full px-4 py-3 pr-12 rounded-xl bg-white/5 border ${passwordError && touched.password
+                          ? 'border-red-400 focus:ring-red-400/50'
                           : 'border-white/10 focus:ring-yellow-400/50'
-                      } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50`}
+                        } text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50`}
                       placeholder="Enter your password"
                       aria-required="true"
                       aria-invalid={!!passwordError && touched.password}
@@ -325,11 +323,11 @@ export default function Login() {
                   disabled={isLoading}
                   className="w-full py-4 px-6 rounded-xl font-semibold transition-all transform hover:scale-[1.02] disabled:transform-none disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 text-white focus:outline-none focus:ring-2 focus:ring-yellow-400/50 focus:ring-offset-2 focus:ring-offset-slate-900"
                   style={{
-                    background: isLoading 
-                      ? 'rgba(255, 215, 83, 0.3)' 
+                    background: isLoading
+                      ? 'rgba(255, 215, 83, 0.3)'
                       : 'linear-gradient(135deg, #ffd753 0%, #ffb830 100%)',
-                    boxShadow: isLoading 
-                      ? 'none' 
+                    boxShadow: isLoading
+                      ? 'none'
                       : '0 8px 32px rgba(255, 215, 83, 0.3)'
                   }}
                   aria-busy={isLoading}
@@ -397,8 +395,8 @@ export default function Login() {
 
               <div className="mt-10 text-center">
                 <div className="flex items-center justify-center mb-4">
-                  <img 
-                    src="https://mocha-cdn.com/019990d5-fc06-7e5d-a946-7b74d13fa266/openart-image_yN_r4eRn_1758920419400_raw.jpg" 
+                  <img
+                    src="https://mocha-cdn.com/019990d5-fc06-7e5d-a946-7b74d13fa266/openart-image_yN_r4eRn_1758920419400_raw.jpg"
                     alt="Stability Power Banking"
                     className="w-16 h-16 object-contain opacity-80"
                   />
@@ -416,7 +414,7 @@ export default function Login() {
           </div>
         </div>
       </div>
-      
+
       {show2FA && (
         <TwoFactorVerification
           userId={pending2FAUserId}

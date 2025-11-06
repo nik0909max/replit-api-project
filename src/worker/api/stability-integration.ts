@@ -56,11 +56,11 @@ const TradeOrderSchema = z.object({
 
 // Stability Treuhand API client
 class StabilityTreuhandClient {
-  constructor(private apiUrl: string, private apiKey: string) {}
+  constructor(private apiUrl: string, private apiKey: string) { }
 
   private async request(endpoint: string, options: RequestInit = {}) {
     const url = `${this.apiUrl.replace(/\/$/, '')}${endpoint}`;
-    
+
     const response = await fetch(url, {
       ...options,
       headers: {
@@ -121,7 +121,32 @@ class StabilityTreuhandClient {
 }
 
 // Helper function to check Stability credentials
-function checkStabilityCredentials(env: Bindings): { ok: true } | { ok: false; response: any } {
+interface StabilityErrorResponse {
+  success: boolean;
+  error: string;
+  message: string;
+  timestamp: string;
+}
+
+interface StabilityPortfolio {
+  total_value?: number;
+  cash_balance?: number;
+  investments?: Array<{
+    symbol: string;
+    name: string;
+    quantity: number;
+    current_price: number;
+    market_value: number;
+    asset_type: string;
+  }>;
+  performance?: {
+    total_return: number;
+    day_change: number;
+    ytd_return: number;
+  };
+}
+
+function checkStabilityCredentials(env: Bindings): { ok: true } | { ok: false; response: StabilityErrorResponse } {
   if (!env.STABILITY_TREUHAND_API_URL || !env.STABILITY_TREUHAND_API_KEY) {
     return {
       ok: false,
@@ -155,7 +180,7 @@ app.get('/test-connection', async (c) => {
 
     const stabilityClient = getStabilityClient(c.env);
     const result = await stabilityClient.testConnection();
-    
+
     return c.json({
       success: true,
       message: 'Successfully connected to Stability Treuhand',
@@ -183,9 +208,9 @@ app.post('/sync-user', async (c) => {
 
     const body = await c.req.json();
     const userData = SyncUserSchema.parse(body);
-    
+
     const stabilityClient = getStabilityClient(c.env);
-    
+
     // Get current user profile from our database
     const userProfile = await c.env.DB.prepare(`
       SELECT up.*, ip.investor_type, ip.risk_tolerance, ip.portfolio_value
@@ -202,7 +227,7 @@ app.post('/sync-user', async (c) => {
     const portfolioValue = Number(userProfile.portfolio_value) || 0;
     const wealthCategory = portfolioValue > 1000000 ? 'high_net_worth' as const : 'retail' as const;
     const riskProfile = (userProfile.risk_tolerance as 'conservative' | 'moderate' | 'aggressive') || 'moderate' as const;
-    
+
     const enhancedUserData = {
       ...userData,
       wealth_category: wealthCategory,
@@ -248,10 +273,10 @@ app.get('/portfolio/:userId', async (c) => {
 
     const userId = c.req.param('userId');
     const stabilityClient = getStabilityClient(c.env);
-    
+
     // Get portfolio from Stability
     const stabilityPortfolio = await stabilityClient.getPortfolio(userId);
-    
+
     // Get our local portfolio data
     const localPositions = await c.env.DB.prepare(`
       SELECT * FROM client_positions 
@@ -271,7 +296,7 @@ app.get('/portfolio/:userId', async (c) => {
           positions: localPositions.results || [],
           balance: localBalance || null,
         },
-        combined_value: (Number((stabilityPortfolio as { total_value?: number })?.total_value) || 0) + (Number(localBalance?.portfolio_value) || 0),
+        combined_value: (Number((stabilityPortfolio as StabilityPortfolio)?.total_value) || 0) + (Number(localBalance?.portfolio_value) || 0),
       },
     });
   } catch (error) {
@@ -293,7 +318,7 @@ app.post('/sync-portfolio', async (c) => {
 
     const body = await c.req.json();
     const portfolioData = PortfolioSyncSchema.parse(body);
-    
+
     const stabilityClient = getStabilityClient(c.env);
     const result = await stabilityClient.syncPortfolio(portfolioData);
 
@@ -321,12 +346,12 @@ app.post('/submit-trade', async (c) => {
 
     const body = await c.req.json();
     const orderData = TradeOrderSchema.parse(body);
-    
+
     const stabilityClient = getStabilityClient(c.env);
-    
+
     // Submit to Stability
     const stabilityResult = await stabilityClient.submitTradeOrder(orderData);
-    
+
     // Record the trade in our local system
     await c.env.DB.prepare(`
       INSERT INTO client_trades (
@@ -370,14 +395,14 @@ app.post('/market-data', async (c) => {
 
     const body = await c.req.json();
     const { symbols } = body;
-    
+
     if (!Array.isArray(symbols) || symbols.length === 0) {
       return c.json({ error: 'Symbols array is required' }, 400);
     }
-    
+
     const stabilityClient = getStabilityClient(c.env);
     const marketData = await stabilityClient.getMarketData(symbols);
-    
+
     return c.json({
       success: true,
       data: marketData,
@@ -403,9 +428,9 @@ app.get('/recommendations/:userId', async (c) => {
 
     const userId = c.req.param('userId');
     const stabilityClient = getStabilityClient(c.env);
-    
+
     const recommendations = await stabilityClient.getWealthManagementRecommendations(userId);
-    
+
     return c.json({
       success: true,
       data: recommendations,
@@ -424,7 +449,7 @@ app.get('/recommendations/:userId', async (c) => {
 app.get('/sync-status/:userId', async (c) => {
   try {
     const userId = c.req.param('userId');
-    
+
     const syncStatus = await c.env.DB.prepare(`
       SELECT setting_value FROM system_settings 
       WHERE setting_key = ?
@@ -437,7 +462,7 @@ app.get('/sync-status/:userId', async (c) => {
         return null;
       }
     })() : null;
-    
+
     return c.json({
       success: true,
       data: {
@@ -460,9 +485,9 @@ app.post('/webhook/stability-events', async (c) => {
   try {
     const body = await c.req.json();
     const { event_type, user_id, data } = body;
-    
+
     console.log('Received Stability webhook:', { event_type, user_id });
-    
+
     switch (event_type) {
       case 'trade_executed':
         // Update our records when Stability executes a trade
@@ -484,7 +509,7 @@ app.post('/webhook/stability-events', async (c) => {
           `Executed by Stability Treuhand: ${JSON.stringify(data)}`
         ).run();
         break;
-        
+
       case 'portfolio_updated':
         // Update portfolio values
         await c.env.DB.prepare(`
@@ -493,7 +518,7 @@ app.post('/webhook/stability-events', async (c) => {
           WHERE user_id = ?
         `).bind(data.total_value, data.total_equity, user_id).run();
         break;
-        
+
       case 'recommendation_generated':
         // Store wealth management recommendations
         await c.env.DB.prepare(`
@@ -505,11 +530,11 @@ app.post('/webhook/stability-events', async (c) => {
           'Latest wealth management recommendations from Stability Treuhand'
         ).run();
         break;
-        
+
       default:
         console.log('Unhandled Stability webhook event:', event_type);
     }
-    
+
     return c.json({ success: true, message: 'Webhook processed' });
   } catch (error) {
     console.error('Webhook processing error:', error);
@@ -529,7 +554,7 @@ app.get('/health', async (c) => {
     }
 
     const stabilityClient = getStabilityClient(c.env);
-    
+
     // Test Stability connection
     let stabilityHealth;
     try {
@@ -537,14 +562,14 @@ app.get('/health', async (c) => {
     } catch (error) {
       stabilityHealth = { status: 'error', message: error instanceof Error ? error.message : 'Unknown error' };
     }
-    
+
     // Get sync statistics
     const syncStats = await c.env.DB.prepare(`
       SELECT COUNT(*) as total_syncs
       FROM system_settings 
       WHERE setting_key LIKE 'stability_sync_%'
     `).first();
-    
+
     return c.json({
       success: true,
       data: {

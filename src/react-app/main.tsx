@@ -5,13 +5,9 @@ import App from "@/react-app/App.tsx";
 import ErrorBoundary from "@/react-app/components/ErrorBoundary";
 import DevAdminProvider from "@/react-app/components/DevAdminProvider";
 import debugManager from "@/react-app/lib/debug";
-import { initializeProtonPass } from "@/react-app/utils/protonPassIntegration";
 
 // Initialize debug manager
 debugManager.init();
-
-// Initialize Proton Pass integration
-initializeProtonPass();
 
 // Fix browser API issues
 const suppressBrowserErrors = () => {

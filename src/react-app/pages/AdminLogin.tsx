@@ -54,9 +54,18 @@ export default function AdminLogin() {
         body: JSON.stringify({ email, password })
       });
 
-      const data = await response.json();
+      let data: any = null;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        console.error('🚨 Failed to parse admin login response as JSON:', parseError);
+        if (!response.ok) {
+          setError(`Admin login failed (status ${response.status}). Please check that the backend is running.`);
+          return;
+        }
+      }
 
-      if (response.ok && data.success) {
+      if (response.ok && data?.success) {
         console.log('✅ Admin login successful');
         
         // Check if 2FA is required
@@ -105,13 +114,19 @@ export default function AdminLogin() {
         }, 100);
         return;
       } else {
-        // Show error from backend
-        setError(data.error || 'Invalid admin credentials');
+        // Show error from backend with status context
+        if (response.status === 401) {
+          setError(data?.error || 'Invalid admin credentials');
+        } else if (response.status >= 500) {
+          setError(data?.error || 'Admin login failed on server. Please try again or check the backend logs.');
+        } else {
+          setError(data?.error || `Admin login failed (status ${response.status}).`);
+        }
       }
       
     } catch (error) {
       console.error('🚨 Admin login error:', error);
-      setError('Admin login failed. Please try again.');
+      setError('Admin login failed. Could not reach the server. Please ensure the backend is running and try again.');
     }
   };
 
