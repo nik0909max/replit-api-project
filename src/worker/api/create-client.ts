@@ -34,15 +34,16 @@ app.post('/admin/create-client', async (c) => {
     // Insert into user_profiles table
     const result = await c.env.DB.prepare(`
       INSERT INTO user_profiles (
-        user_id, role, first_name, last_name, phone, country, 
+        user_id, role, first_name, last_name, email, phone, country, 
         date_of_birth, address, city, postal_code, is_verified, 
         account_status, risk_score, notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
     `).bind(
       user_id,
       data.role,
       data.first_name,
       data.last_name,
+      data.email,
       data.phone,
       data.country,
       data.date_of_birth,
