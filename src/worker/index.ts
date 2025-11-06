@@ -104,7 +104,15 @@ async function getUserBySession(db: D1Database, token: string) {
 // Environment detection - using headers since process.env is not available in workers
 const getEnvironment = (request?: Request) => {
   const host = request?.headers.get('host') || '';
-  return host.includes('localhost') ? 'development' : 'production';
+  // Check for localhost with any port or development patterns
+  if (host.includes('localhost') || 
+      host.includes('127.0.0.1') || 
+      host.startsWith('192.168') || 
+      host.includes(':5000') ||
+      host.includes(':5173')) {
+    return 'development';
+  }
+  return 'production';
 };
 
 // Secure CORS configuration
