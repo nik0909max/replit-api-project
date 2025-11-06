@@ -42,24 +42,44 @@ export default function AdminLogin() {
     try {
       console.log('🔐 Attempting admin login...');
       
-      // Check development credentials
-      if (email.trim() === 'admin@admin' && password === 'admin123') {
-        console.log('✅ Development admin credentials accepted');
+      // Call the real backend API
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include', // Important for cookies to work
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        console.log('✅ Admin login successful');
         
-        // Create admin session
+        // Check if 2FA is required
+        if (data.requires2FA) {
+          setError('2FA is required. Please use the regular login page.');
+          setTimeout(() => {
+            window.location.href = '/login';
+          }, 2000);
+          return;
+        }
+
+        // Check if user is admin
+        if (data.user && data.user.role !== 'admin') {
+          setError('Access denied. Admin privileges required.');
+          return;
+        }
+
+        // Store user data in localStorage for compatibility
         const adminToken = {
-          access_token: `admin_session_${Date.now()}`,
+          access_token: `session_${Date.now()}`,
           token_type: 'Bearer' as const,
           expires_at: Date.now() + (24 * 60 * 60 * 1000), // 24 hours
         };
         
-        const adminUser = {
-          id: 'admin_user',
-          email: 'admin@admin',
-          role: 'admin',
-        };
-        
-        // Clear any existing corrupted auth data first
+        // Clear any existing auth data first
         try {
           Object.keys(localStorage).forEach(key => {
             if (key.startsWith('dev_admin_') || key.includes('auth')) {
@@ -70,29 +90,19 @@ export default function AdminLogin() {
           console.warn('Failed to clear old auth data');
         }
         
-        // Store admin session in localStorage with proper formatting
+        // Store session in localStorage
         localStorage.setItem('auth_token', JSON.stringify(adminToken));
-        localStorage.setItem('auth_user', JSON.stringify(adminUser));
-        
-        // Set cookies for compatibility
-        document.cookie = `user_authenticated=true; path=/; max-age=${24 * 60 * 60}`;
-        document.cookie = `user_data=${encodeURIComponent(JSON.stringify({
-          authenticated: true,
-          email: 'admin@admin',
-          role: 'admin',
-          id: 'admin_user',
-          loginTime: Date.now()
-        }))}; path=/; max-age=${24 * 60 * 60}`;
+        localStorage.setItem('auth_user', JSON.stringify(data.user));
         
         console.log('🎉 Admin session created, redirecting...');
         
-        // Force a page reload to ensure auth state is properly loaded
+        // Redirect to admin dashboard
         window.location.replace('/admin');
         return;
+      } else {
+        // Show error from backend
+        setError(data.error || 'Invalid admin credentials');
       }
-      
-      // If not development credentials, show error
-      setError('Invalid admin credentials');
       
     } catch (error) {
       console.error('🚨 Admin login error:', error);
@@ -186,8 +196,8 @@ export default function AdminLogin() {
                 }}>
                   <div className="text-center">
                     <p className="text-green-400 font-medium text-sm">Development Access</p>
-                    <p className="text-slate-300 text-xs mt-1">Email: admin@admin</p>
-                    <p className="text-slate-300 text-xs">Password: admin123</p>
+                    <p className="text-slate-300 text-xs mt-1">Email: admin@stability.com</p>
+                    <p className="text-slate-300 text-xs">Password: admin@2024!</p>
                   </div>
                 </div>
 
