@@ -45,6 +45,7 @@ export default function ClientRegister() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Important for cookies to work
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
