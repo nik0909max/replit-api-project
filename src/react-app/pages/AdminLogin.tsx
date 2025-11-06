@@ -96,8 +96,11 @@ export default function AdminLogin() {
         
         console.log('🎉 Admin session created, redirecting...');
         
-        // Redirect to admin dashboard
-        window.location.replace('/admin');
+        // Add a small delay to ensure cookie is properly set
+        setTimeout(() => {
+          // Redirect to admin dashboard
+          window.location.replace('/admin');
+        }, 100);
         return;
       } else {
         // Show error from backend
