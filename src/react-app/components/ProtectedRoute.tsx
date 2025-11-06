@@ -31,31 +31,17 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
           setAuthResolved(true);
           setIsLoadingProfile(false);
         } else {
-          // Not authenticated - redirect to login
-          console.log('❌ User not authenticated - redirecting to login');
+          // Not authenticated - will handle redirect after state update
+          console.log('❌ User not authenticated');
           setUser(null);
           setAuthResolved(true);
           setIsLoadingProfile(false);
-          // Redirect to login if not on login page already
-          if (window.location.pathname !== '/login' && 
-              window.location.pathname !== '/register/client' && 
-              window.location.pathname !== '/forgot-password' &&
-              !window.location.pathname.startsWith('/reset-password')) {
-            window.location.href = '/login';
-          }
         }
       } catch (error) {
         console.error('Auth check error:', error);
         setUser(null);
         setAuthResolved(true);
         setIsLoadingProfile(false);
-        // Redirect to login on error
-        if (window.location.pathname !== '/login' && 
-            window.location.pathname !== '/register/client' && 
-            window.location.pathname !== '/forgot-password' &&
-            !window.location.pathname.startsWith('/reset-password')) {
-          window.location.href = '/login';
-        }
       }
     };
 
@@ -98,17 +84,18 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
   
   // Redirect to login if not authenticated
   if (!finalIsAuthenticated) {
-    // Don't redirect if already on login, register, or password reset pages
-    if (window.location.pathname === '/login' || 
-        window.location.pathname === '/register/client' || 
-        window.location.pathname === '/forgot-password' ||
-        window.location.pathname.startsWith('/reset-password')) {
-      return null; // Allow access to auth pages
-    }
-    
     console.log('🚪 Redirecting to login - no authentication found');
-    window.location.href = '/login';
-    return null;
+    // Use replace to avoid infinite redirect loops
+    window.location.replace('/login');
+    // Show loading state while redirecting
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin w-12 h-12 border-4 border-teal-400 border-t-transparent rounded-full mx-auto mb-4" />
+          <p className="text-slate-400">Redirecting to login...</p>
+        </div>
+      </div>
+    );
   }
 
   // Check role-based access
