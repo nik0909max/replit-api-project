@@ -21,13 +21,66 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
       try {
         setIsLoadingProfile(true);
 
-        // Try to fetch current session user
+        // First check localStorage for user data
+        const storedUser = localStorage.getItem('auth_user');
+        const storedToken = localStorage.getItem('auth_token');
+        
+        if (storedUser && storedToken) {
+          try {
+            const userData = JSON.parse(storedUser);
+            const tokenData = JSON.parse(storedToken);
+            
+            // Check if token is still valid
+            if (tokenData.expires_at && tokenData.expires_at > Date.now()) {
+              // User is authenticated via localStorage
+              setUser({ email: userData.email, role: userData.role });
+              const isRole = (r: unknown): r is 'client'|'admin'|'support' => r === 'client' || r === 'admin' || r === 'support';
+              setUserProfile({ role: isRole(userData.role) ? userData.role : 'client' });
+              setAuthResolved(true);
+              setIsLoadingProfile(false);
+              
+              // Still try to validate with server but don't redirect if it fails
+              fetch('/api/auth/me', { credentials: 'include' })
+                .then(res => {
+                  if (res.ok) {
+                    return res.json();
+                  }
+                  console.log('Server validation failed but localStorage is valid');
+                  return null;
+                })
+                .then(data => {
+                  if (data) {
+                    // Update with server data
+                    setUser({ email: data.email, role: data.role });
+                    const isRole = (r: unknown): r is 'client'|'admin'|'support' => r === 'client' || r === 'admin' || r === 'support';
+                    setUserProfile({ role: isRole(data.role) ? data.role : 'client' });
+                    
+                    // Update localStorage with fresh data
+                    localStorage.setItem('auth_user', JSON.stringify(data));
+                  }
+                })
+                .catch(err => {
+                  console.warn('Failed to validate with server, using localStorage:', err);
+                });
+              
+              return; // Don't proceed with server check since we have valid localStorage
+            }
+          } catch (e) {
+            console.warn('Failed to parse localStorage auth data:', e);
+          }
+        }
+
+        // If no valid localStorage, try server
         const res = await fetch('/api/auth/me', { credentials: 'include' });
         if (res.ok) {
           const data = await res.json();
           setUser({ email: data.email, role: data.role });
           const isRole = (r: unknown): r is 'client'|'admin'|'support' => r === 'client' || r === 'admin' || r === 'support';
           setUserProfile({ role: isRole(data.role) ? data.role : 'client' });
+          
+          // Store in localStorage for next time
+          localStorage.setItem('auth_user', JSON.stringify(data));
+          
           setAuthResolved(true);
           setIsLoadingProfile(false);
         } else {
@@ -39,6 +92,29 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
         }
       } catch (error) {
         console.error('Auth check error:', error);
+        
+        // Even if server fails, check localStorage
+        try {
+          const storedUser = localStorage.getItem('auth_user');
+          const storedToken = localStorage.getItem('auth_token');
+          
+          if (storedUser && storedToken) {
+            const userData = JSON.parse(storedUser);
+            const tokenData = JSON.parse(storedToken);
+            
+            if (tokenData.expires_at && tokenData.expires_at > Date.now()) {
+              setUser({ email: userData.email, role: userData.role });
+              const isRole = (r: unknown): r is 'client'|'admin'|'support' => r === 'client' || r === 'admin' || r === 'support';
+              setUserProfile({ role: isRole(userData.role) ? userData.role : 'client' });
+              setAuthResolved(true);
+              setIsLoadingProfile(false);
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Failed to use localStorage fallback:', e);
+        }
+        
         setUser(null);
         setAuthResolved(true);
         setIsLoadingProfile(false);
