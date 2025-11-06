@@ -56,7 +56,9 @@ export function useStocks() {
   const fetchStocks = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/stocks');
+      const response = await fetch('/api/stocks', {
+        credentials: 'include' // Include cookies for session management
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch stocks');
       }
@@ -77,6 +79,7 @@ export function useStocks() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(stockData),
       });
 
@@ -99,6 +102,7 @@ export function useStocks() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(updateData),
       });
 
@@ -142,7 +146,9 @@ export function useStockHolders(stockId?: number) {
 
     try {
       setIsLoading(true);
-      const response = await fetch(`/api/stock-holders/${stockId}`);
+      const response = await fetch(`/api/stock-holders/${stockId}`, {
+        credentials: 'include' // Include cookies for session management
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch stock holders');
       }
@@ -163,6 +169,7 @@ export function useStockHolders(stockId?: number) {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(holderData),
       });
 
@@ -185,6 +192,7 @@ export function useStockHolders(stockId?: number) {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(updateData),
       });
 

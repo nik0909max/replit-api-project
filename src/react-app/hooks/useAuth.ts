@@ -45,7 +45,12 @@ export function useAuthToken() {
         
         // Try to fetch current session user from server
         try {
-          const res = await fetch('/api/auth/me', { credentials: 'include' });
+          const res = await fetch('/api/auth/me', { 
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          });
           if (res.ok) {
             const data = await res.json();
             const token: AuthToken = {
@@ -167,6 +172,7 @@ export function useAuthToken() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // CRITICAL: Include cookies for session management
         body: JSON.stringify({ email, password }),
       });
 
@@ -223,6 +229,7 @@ export function useAuthToken() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // CRITICAL: Include cookies for session management
         body: JSON.stringify({ refresh_token }),
       });
 
@@ -253,15 +260,14 @@ export function useAuthToken() {
   // Logout function
   const logout = async () => {
     try {
-      // Call logout endpoint if available
-      if (authState.token) {
-        await fetch('/api/logout', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${authState.token.access_token}`,
-          },
-        }).catch(() => {}); // Ignore errors
-      }
+      // Call logout endpoint - it's /api/auth/logout not /api/logout
+      await fetch('/api/auth/logout', {
+        method: 'GET',
+        credentials: 'include', // CRITICAL: Include cookies to properly clear session
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }).catch(() => {}); // Ignore errors
     } finally {
       clearAuthData();
       window.location.href = '/login';
@@ -321,6 +327,7 @@ export const createAuthenticatedFetch = (getValidToken: () => Promise<string | n
     const response = await fetch(url, {
       ...options,
       headers,
+      credentials: 'include', // CRITICAL: Include cookies with all requests
     });
     
     // Handle 401 responses differently in development

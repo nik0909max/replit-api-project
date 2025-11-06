@@ -78,6 +78,7 @@ export function useDigitalAssets() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(assetData),
       });
 
@@ -100,6 +101,7 @@ export function useDigitalAssets() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify({
           asset_id: assetId,
           quantity,

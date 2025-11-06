@@ -37,7 +37,9 @@ export function useInvestor() {
   const fetchProfile = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/investor-profile');
+      const response = await fetch('/api/investor-profile', {
+        credentials: 'include' // Include cookies for session management
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch investor profile');
       }
@@ -53,7 +55,9 @@ export function useInvestor() {
 
   const fetchHoldings = async () => {
     try {
-      const response = await fetch('/api/holdings');
+      const response = await fetch('/api/holdings', {
+        credentials: 'include' // Include cookies for session management
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch holdings');
       }
@@ -71,6 +75,7 @@ export function useInvestor() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(profileData),
       });
 
