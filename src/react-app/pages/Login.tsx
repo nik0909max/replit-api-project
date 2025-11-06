@@ -115,6 +115,7 @@ export default function Login() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Important for cookies to work
         body: JSON.stringify({ email, password }),
       });
       
