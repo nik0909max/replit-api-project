@@ -120,6 +120,7 @@ export default function Register() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify({
           first_name: formData.firstName,
           last_name: formData.lastName,

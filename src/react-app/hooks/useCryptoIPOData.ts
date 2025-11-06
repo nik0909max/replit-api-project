@@ -63,7 +63,9 @@ export function useCryptoIPOData() {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch('/api/crypto-ipo-data');
+      const response = await fetch('/api/crypto-ipo-data', {
+        credentials: 'include' // Include cookies for session management
+      });
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

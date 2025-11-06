@@ -29,7 +29,9 @@ export function useCompanies() {
   const fetchCompanies = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/companies');
+      const response = await fetch('/api/companies', {
+        credentials: 'include' // Include cookies for session management
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch companies');
       }
@@ -50,6 +52,7 @@ export function useCompanies() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify(companyData),
       });
 

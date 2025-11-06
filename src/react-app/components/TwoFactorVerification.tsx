@@ -29,6 +29,7 @@ export default function TwoFactorVerification({ userId, onSuccess, onCancel }: T
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include', // Include cookies for session management
         body: JSON.stringify({ userId, code }),
       });
       
