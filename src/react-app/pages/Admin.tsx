@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Shield, Users, CheckCircle, XCircle, Clock, Search, Building2, BarChart3,
   Coins, Wallet, Activity, TrendingUp, UserCheck,
@@ -60,6 +61,7 @@ interface SystemStats {
 
 export default function Admin() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<AdminUser[]>([]);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
@@ -77,6 +79,13 @@ export default function Admin() {
   useEffect(() => {
     filterUsers();
   }, [users, searchTerm, statusFilter, roleFilter]);
+  
+  useEffect(() => {
+    // Navigate to import page when import-clients tab is selected
+    if (activeTab === 'import-clients') {
+      navigate('/admin/clients/import');
+    }
+  }, [activeTab, navigate]);
 
   const fetchUsers = async () => {
     try {
@@ -202,6 +211,7 @@ export default function Admin() {
     { id: 'overview', label: 'System Overview', icon: BarChart, color: 'slate' },
     { id: 'users', label: 'Users', icon: Users, color: 'blue' },
     { id: 'clients', label: 'Clients', icon: UserCheck, color: 'cyan' },
+    { id: 'import-clients', label: 'Import Clients', icon: Icons.Upload, color: 'green' },
     { id: 'assign-assets', label: 'Assign Assets', icon: Icons.Gift, color: 'indigo' },
     { id: 'marketplace', label: 'Asset Marketplace', icon: Coins, color: 'blue' },
     { id: 'companies', label: 'Add Companies', icon: Building2, color: 'indigo' },
