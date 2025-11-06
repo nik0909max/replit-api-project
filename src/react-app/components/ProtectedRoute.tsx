@@ -20,17 +20,6 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
     const checkAuth = async () => {
       try {
         setIsLoadingProfile(true);
-        
-        // Grant admin access in development mode only  
-        const isDev = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        if (isDev) {
-          console.log('🛠️ Development mode detected - providing admin access');
-          setUserProfile({ role: 'admin' });
-          setUser({ email: 'admin@example.com', role: 'admin' });
-          setAuthResolved(true);
-          setIsLoadingProfile(false);
-          return;
-        }
 
         // Try to fetch current session user
         try {
