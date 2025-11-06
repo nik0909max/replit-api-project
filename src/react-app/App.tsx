@@ -25,6 +25,7 @@ import Contact from "@/react-app/pages/Contact";
 import Login from "@/react-app/pages/Login";
 import AdminLogin from "@/react-app/pages/AdminLogin";
 import Register from "@/react-app/pages/Register";
+import ClientRegister from "@/react-app/pages/ClientRegister";
 import AuthCallback from "@/react-app/pages/AuthCallback";
 import KYC from "@/react-app/pages/KYC";
 import Admin from "@/react-app/pages/Admin";
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/register/client" element={<ClientRegister />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
           <Route path="/portfolio" element={<ProtectedRoute><Portfolio /></ProtectedRoute>} />

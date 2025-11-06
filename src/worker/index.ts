@@ -13,6 +13,7 @@ import stocksRoutes from './api/stocks';
 import stockHoldersRoutes from './api/stock-holders';
 import adminRouter from './routes/admin';
 import createClientRoutes from './api/create-client';
+import authClientRoutes from './api/auth-client';
 import attributionReportingRoutes from './api/attribution-reporting';
 import stabilityIntegrationRoutes from './api/stability-integration';
 import emailNotificationsRoutes from './api/email-notifications';
@@ -332,22 +333,30 @@ app.post("/api/auth/login", async (c) => {
 
     await ensureAuthTables(c.env.DB);
 
-    // In development mode, automatically create admin account if it doesn't exist
+    // Automatically create default admin account if it doesn't exist
     const adminExists = await c.env.DB.prepare("SELECT 1 FROM user_accounts WHERE role = 'admin' LIMIT 1").first();
-    if (!adminExists && (email === 'admin@example.com' || email === 'admin@admin') && password === 'admin123') {
-      const adminId = `admin_${Date.now()}`;
-      const salt = randomToken().slice(0, 32);
-      const password_hash = await hashPassword(password, salt);
-      await c.env.DB.prepare(`
-        INSERT INTO user_accounts (id, email, password_hash, password_salt, role, created_at)
-        VALUES (?, ?, ?, ?, 'admin', datetime('now'))
-      `).bind(adminId, email, password_hash, salt).run();
+    if (!adminExists) {
+      const defaultAdminEmail = 'admin@stability.com';
+      const defaultAdminPassword = 'admin@2024!';
       
-      // Create admin profile
-      await c.env.DB.prepare(`
-        INSERT OR IGNORE INTO user_profiles (user_id, role, first_name, last_name, phone, country, is_verified, created_at, updated_at)
-        VALUES (?, 'admin', 'Admin', 'User', '', '', 1, datetime('now'), datetime('now'))
-      `).bind(adminId).run();
+      // Check if login attempt is for the default admin
+      if (email === defaultAdminEmail && password === defaultAdminPassword) {
+        const adminId = `admin_${Date.now()}`;
+        const salt = randomToken().slice(0, 32);
+        const password_hash = await hashPassword(password, salt);
+        await c.env.DB.prepare(`
+          INSERT INTO user_accounts (id, email, password_hash, password_salt, role, created_at)
+          VALUES (?, ?, ?, ?, 'admin', datetime('now'))
+        `).bind(adminId, email, password_hash, salt).run();
+        
+        // Create admin profile with proper data
+        await c.env.DB.prepare(`
+          INSERT OR IGNORE INTO user_profiles (
+            user_id, role, first_name, last_name, email, phone, country, 
+            is_verified, created_at, updated_at
+          ) VALUES (?, 'admin', 'System', 'Administrator', ?, '+1-555-ADMIN', 'United States', 1, datetime('now'), datetime('now'))
+        `).bind(adminId, email).run();
+      }
     }
 
     // Try to authenticate against local accounts
@@ -435,6 +444,7 @@ app.route('/api/market', marketRoutes);
 app.route('/api/crypto', cryptoAssetsRoutes);
 app.route('/api/cryptapi', cryptapiRoutes);
 app.route('/client', createClientRoutes);
+app.route('/api/auth', authClientRoutes);
 
 // Leads management endpoints with proper error handling
 app.get('/api/leads', async (c, next) => {
