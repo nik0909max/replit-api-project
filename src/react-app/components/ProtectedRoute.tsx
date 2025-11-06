@@ -22,27 +22,40 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
         setIsLoadingProfile(true);
 
         // Try to fetch current session user
-        try {
-          const res = await fetch('/api/auth/me', { credentials: 'include' });
-          if (res.ok) {
-            const data = await res.json();
-            setUser({ email: data.email, role: data.role });
-            const isRole = (r: unknown): r is 'client'|'admin'|'support' => r === 'client' || r === 'admin' || r === 'support';
-            setUserProfile({ role: isRole(data.role) ? data.role : 'client' });
-            setAuthResolved(true);
-            setIsLoadingProfile(false);
-            return;
+        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        if (res.ok) {
+          const data = await res.json();
+          setUser({ email: data.email, role: data.role });
+          const isRole = (r: unknown): r is 'client'|'admin'|'support' => r === 'client' || r === 'admin' || r === 'support';
+          setUserProfile({ role: isRole(data.role) ? data.role : 'client' });
+          setAuthResolved(true);
+          setIsLoadingProfile(false);
+        } else {
+          // Not authenticated - redirect to login
+          console.log('❌ User not authenticated - redirecting to login');
+          setUser(null);
+          setAuthResolved(true);
+          setIsLoadingProfile(false);
+          // Redirect to login if not on login page already
+          if (window.location.pathname !== '/login' && 
+              window.location.pathname !== '/register/client' && 
+              window.location.pathname !== '/forgot-password' &&
+              !window.location.pathname.startsWith('/reset-password')) {
+            window.location.href = '/login';
           }
-        } catch (e) {
-          console.log('❌ Failed to fetch current user:', e);
         }
-
-        setAuthResolved(true);
-        setIsLoadingProfile(false);
       } catch (error) {
         console.error('Auth check error:', error);
+        setUser(null);
         setAuthResolved(true);
         setIsLoadingProfile(false);
+        // Redirect to login on error
+        if (window.location.pathname !== '/login' && 
+            window.location.pathname !== '/register/client' && 
+            window.location.pathname !== '/forgot-password' &&
+            !window.location.pathname.startsWith('/reset-password')) {
+          window.location.href = '/login';
+        }
       }
     };
 
@@ -81,19 +94,20 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
   }
 
   // Check authentication after loading is resolved
-  const isDev = import.meta.env.DEV || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  const finalIsAuthenticated = !!user || isDev;
+  const finalIsAuthenticated = !!user;
   
-  // Redirect to login if not authenticated (but not in dev mode)
-  if (!finalIsAuthenticated && !isDev) {
-    console.log('🚪 Redirecting to login - no authentication found');
-    
-    // Avoid infinite redirects
-    if (window.location.pathname !== '/login') {
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 100);
+  // Redirect to login if not authenticated
+  if (!finalIsAuthenticated) {
+    // Don't redirect if already on login, register, or password reset pages
+    if (window.location.pathname === '/login' || 
+        window.location.pathname === '/register/client' || 
+        window.location.pathname === '/forgot-password' ||
+        window.location.pathname.startsWith('/reset-password')) {
+      return null; // Allow access to auth pages
     }
+    
+    console.log('🚪 Redirecting to login - no authentication found');
+    window.location.href = '/login';
     return null;
   }
 
@@ -102,13 +116,8 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
     const currentRole = userProfile.role;
     const hasRequiredRole = roles.includes(currentRole);
     
-    // In development mode, always grant admin access
-    const isAdminEmail = user?.email === 'admin@admin.co' || 
-                        user?.email === 'nikana@niki.us' ||
-                        isDev;
-    
     // Role-based access control check
-    if (!hasRequiredRole && !isAdminEmail) {
+    if (!hasRequiredRole) {
       return (
         <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
           <div className="max-w-md mx-auto text-center p-8">
